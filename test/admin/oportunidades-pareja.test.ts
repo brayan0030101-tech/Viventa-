@@ -37,6 +37,14 @@ const zoho = vi.fn(async (url: string, init?: RequestInit) => {
     if (q.includes("from Deals where Contact_Name")) return json({ data: [deal(SV, "Ana - SV", "Servicio Viventa", null, YO), deal(VC, "Ana - Vivecasa", "Preventa", "Standard (Vivecasa)", duenoVC)] });
     if (q.includes("from Tasks")) return json({ data: [] });
   }
+  if (url.includes(`/crm/v6/Deals/${SV}/Tasks`)) return json({ data: [
+    { id: T1, Subject: "Llamar", Status: "No Iniciada", Due_Date: "2026-11-27", Owner: { id: YO } },
+    { id: "2259602000030000009", Subject: "Esperar respuesta (vieja)", Status: "En Proceso", Due_Date: "2026-11-11", Owner: { id: YO } },
+    { id: "2259602000030000010", Subject: "De otra asesora", Status: "No Iniciada", Due_Date: "2025-10-16", Owner: { id: "999" } },
+    { id: "2259602000030000011", Subject: "Futura", Status: "En Proceso", Due_Date: "2026-12-10", Owner: { id: YO } },
+    { id: "2259602000030000012", Subject: "Ya hecha", Status: "Completa", Due_Date: "2026-11-01", Owner: { id: YO } },
+  ] });
+  if (url.includes(`/crm/v6/Deals/${VC}/Tasks`)) return json({ data: [{ id: "2259602000030000020", Subject: "Esperar respuesta (VC)", Status: "En Proceso", Due_Date: "2026-11-11", Owner: { id: YO } }] });
   if (url.includes(`/crm/v6/Deals/${SV}`)) return json({ data: [deal(SV, "Ana - SV", "Servicio Viventa", null, YO, { Link_Oportunidad_Vivecasa: { id: VC, name: "Ana - Vivecasa" } })] });
   if (url.includes(`/crm/v6/Deals/${VC}`)) return json({ data: [deal(VC, "Ana - Vivecasa", "Preventa", "Standard (Vivecasa)", duenoVC)] });
   return json({ message: "no existe" }, 404);
@@ -52,7 +60,7 @@ beforeEach(async () => {
   await new SettingsRepo(new Db(d1)).set("zoho_escritura", "activo");
 });
 
-const entrada = { nota: "Hablé con ella; quedó en enviarme los documentos.", tareaSiguiente: "Llamarla para revisar los documentos", fecha: "2026-11-30", prioridad: "alta", copiar: true };
+const entrada = { cerrarVencidas: true, nota: "Hablé con ella; quedó en enviarme los documentos.", tareaSiguiente: "Llamarla para revisar los documentos", fecha: "2026-11-30", prioridad: "alta", copiar: true };
 
 describe("oportunidades: pareja SV ↔ Vivecasa", () => {
   it("encuentra la otra oportunidad por el enlace entre ambas", async () => {
@@ -71,6 +79,21 @@ describe("oportunidades: pareja SV ↔ Vivecasa", () => {
     expect(tareas.map((t) => t.body["What_Id"].id).sort()).toEqual([SV, VC]);
     expect(tareas.every((t) => t.body["$se_module"] === "Deals" && t.body["Priority"] === "High")).toBe(true);
     expect(escrituras.some((e) => e.method === "PUT" && e.url.includes(`/Tasks/${T1}`) && e.body["Status"] === "Completa")).toBe(true);
+  });
+
+  it("cierra también las tareas vencidas de Maricela en las dos oportunidades, y solo esas", async () => {
+    const r = await aplicarEnOportunidad(env, T1, entrada, NOW, zoho);
+    expect(r.ok).toBe(true);
+    const cerradas = escrituras.filter((e) => e.method === "PUT" && e.body["Status"] === "Completa").map((e) => e.url.match(/Tasks\/(\d+)/)![1]).sort();
+    expect(cerradas).toEqual([T1, "2259602000030000009", "2259602000030000020"].sort());
+    expect(cerradas).not.toContain("2259602000030000010"); // de otra asesora
+    expect(cerradas).not.toContain("2259602000030000011"); // futura
+    expect(!r.ok ? 0 : r.pasos.cerradas?.length).toBe(2);
+  });
+
+  it("sin la casilla de vencidas no cierra más que la tarea de hoy", async () => {
+    await aplicarEnOportunidad(env, T1, { ...entrada, cerrarVencidas: false }, NOW, zoho);
+    expect(escrituras.filter((e) => e.method === "PUT" && e.body["Status"] === "Completa")).toHaveLength(1);
   });
 
   it("sin «copiar» solo escribe en la oportunidad de la tarea", async () => {
@@ -100,5 +123,7 @@ describe("oportunidades: pareja SV ↔ Vivecasa", () => {
     const html = await formularioOp(env, T1, NOW, zoho);
     expect(html).toMatch(/name="copiar"/);
     expect(html).toContain("Ana - Vivecasa");
+    expect(html).toMatch(/name="cerrar_vencidas"/);
+    expect(html).toMatch(/Cerrar también 2 tareas vencidas tuyas/);
   });
 });

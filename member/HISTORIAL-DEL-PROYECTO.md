@@ -537,3 +537,8 @@
 - Pareja: por el enlace entre ambas y, si no, por el contacto (la de la otra rama, preferiblemente suya).
 - Comprobado en lectura con datos reales (diag `parejas_oportunidades`): de las primeras 40 oportunidades de Maricela (147 en total), las 40 tienen su pareja también suya. NO se ha escrito aún nada real: pendiente de una primera prueba con un caso real aprobado.
 - No cubre las oportunidades GES/Desembolso (otras ramas, de otras áreas).
+
+## 30 nov 2026 — Oportunidades: al guardar también se cierran las tareas vencidas de las dos oportunidades
+- Primera prueba real de Maricela: copió bien la nota y la tarea a la pareja, pero quedaban abiertas tareas vencidas. Causa (comprobada en Zoho): solo se completaba la tarea clicada; la oportunidad Vivecasa tenía OTRA tarea suya vencida desde el 11 nov que no se tocaba.
+- Ahora el formulario lista las tareas vencidas (o de hoy) de Maricela en la oportunidad y en su pareja, con una casilla marcada «Cerrar también N tareas vencidas» y, al guardar, las cierra. Nunca cierra tareas de otra asesora, las futuras ni las recién creadas; las vencidas se listan ANTES de crear las nuevas y cada cierre se recuerda (reintentar no repite).
+- Prueba automática del caso (SV con una vencida vieja, una de otra asesora y una futura; VC con una vencida).

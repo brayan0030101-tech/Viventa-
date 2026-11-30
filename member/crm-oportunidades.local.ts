@@ -5,7 +5,7 @@
 import type { Env } from "../src/env";
 import { crmLayout } from "./crm-shell.local";
 import { esc, ESTILO_CRM } from "./crm.local";
-import { ZohoError, OtraAsesoraError, PRIORIDADES, urlFichaZoho, coql, duenoZoho, tareaPorId, completarTarea, ESTADOS_HECHOS, prioridadDeZoho, pesoPrioridad, zohoGet, zohoListo, dealPorId, dealsDeContacto, dealDeTarea, crearNotaDeal, crearTareaDeal, exigirDealDeMaricela, type DealZoho, type FetchFn, type Prioridad } from "./crm-zohoapi.local";
+import { ZohoError, OtraAsesoraError, PRIORIDADES, urlFichaZoho, coql, duenoZoho, tareaPorId, completarTarea, ESTADOS_HECHOS, prioridadDeZoho, pesoPrioridad, zohoGet, zohoListo, dealPorId, dealsDeContacto, dealDeTarea, tareasAbiertasDeDeal, crearNotaDeal, crearTareaDeal, exigirDealDeMaricela, type DealZoho, type FetchFn, type Prioridad } from "./crm-zohoapi.local";
 import { Db } from "../src/db/client";
 import { fechaDisponibleZoho } from "./crm-agenda.local";
 import { ETIQ_PRIORIDAD, escrituraActiva, hoyMadrid, htmlPrioridad, masDias } from "./crm-seguimientos.local";
@@ -259,7 +259,8 @@ export interface EntradaOp {
   fecha: string;
   prioridad?: string;
   copiar: boolean;
-  /** También marca como completa la tarea de hoy de la pareja, si tiene una igual de pendiente. */
+  /** Cierra también las demás tareas vencidas (o de hoy) de Maricela en esta oportunidad y en su pareja. */
+  cerrarVencidas?: boolean;
 }
 interface PasosOp {
   nota?: boolean;
@@ -267,11 +268,20 @@ interface PasosOp {
   notaPareja?: boolean;
   tareaPareja?: boolean;
   completada?: boolean;
+  /** Ids de las tareas nuevas (no se cierran aunque venzan hoy) y de las vencidas ya cerradas. */
+  nuevas?: string[];
+  cerradas?: string[];
 }
 export type ResultadoOp = { ok: true; pasos: PasosOp; fecha: string; aviso: string; pareja: string } | { ok: false; error: string; pasos: PasosOp };
 
 async function asegurarTablaOp(db: Db): Promise<void> {
   await db.run("CREATE TABLE IF NOT EXISTS crm_op_hecho (tarea_id TEXT PRIMARY KEY, creado INTEGER NOT NULL, pasos TEXT NOT NULL DEFAULT '{}')");
+}
+
+/** Tareas de Maricela vencidas o de hoy que siguen abiertas en una oportunidad (sin contar la que se está trabajando). Nunca de otra asesora. */
+export async function vencidasDe(env: Env, dealId: string, hoy: string, excluir: string[], f?: FetchFn, now = Date.now()): Promise<Array<{ id: string; asunto: string; vence: string }>> {
+  const yo = await duenoZoho(env, f, now);
+  return (await tareasAbiertasDeDeal(env, dealId, f, now)).filter((t) => t.ownerId === yo.id && t.vence && t.vence <= hoy && !excluir.includes(t.id)).map(({ id, asunto, vence }) => ({ id, asunto, vence }));
 }
 
 /** Deja la nota y la siguiente tarea en la oportunidad (y en su pareja si se pide) y completa la tarea de hoy. Cada paso se recuerda: reintentar no duplica nada. */
@@ -313,13 +323,26 @@ export async function aplicarEnOportunidad(env: Env, tareaId: string, entrada: E
       aviso = disp.motivo;
     }
     const prio: Prioridad = PRIORIDADES.includes(entrada.prioridad as Prioridad) ? (entrada.prioridad as Prioridad) : "media";
+    // Las tareas vencidas se listan ANTES de crear las nuevas, así nunca se cierra una recién creada.
+    const aCerrar: Array<{ id: string; asunto: string; vence: string }> = [];
+    if (entrada.cerrarVencidas) {
+      const excl = [tareaId, ...(pasos.nuevas ?? [])];
+      aCerrar.push(...(await vencidasDe(env, deal.id, hoy, excl, f, now)).slice(0, 20));
+      if (pareja) aCerrar.push(...(await vencidasDe(env, pareja.id, hoy, excl, f, now)).slice(0, 20));
+    }
     if (nota && !pasos.nota) { await crearNotaDeal(env, deal, nota, f, now); pasos.nota = true; await guardar(); }
-    if (asunto && !pasos.tarea) { await crearTareaDeal(env, deal, { asunto, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tarea = true; await guardar(); }
+    if (asunto && !pasos.tarea) { const nid = await crearTareaDeal(env, deal, { asunto, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tarea = true; pasos.nuevas = [...(pasos.nuevas ?? []), nid].filter(Boolean); await guardar(); }
     if (pareja) {
       if (nota && !pasos.notaPareja) { await crearNotaDeal(env, pareja, nota, f, now); pasos.notaPareja = true; await guardar(); }
-      if (asunto && !pasos.tareaPareja) { await crearTareaDeal(env, pareja, { asunto, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tareaPareja = true; await guardar(); }
+      if (asunto && !pasos.tareaPareja) { const nid = await crearTareaDeal(env, pareja, { asunto, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tareaPareja = true; pasos.nuevas = [...(pasos.nuevas ?? []), nid].filter(Boolean); await guardar(); }
     }
     if (!pasos.completada && !ESTADOS_HECHOS.includes(t.estado)) { await completarTarea(env, tareaId, f, now); pasos.completada = true; await guardar(); }
+    for (const v of aCerrar) {
+      if ((pasos.cerradas ?? []).includes(v.id)) continue;
+      await completarTarea(env, v.id, f, now);
+      pasos.cerradas = [...(pasos.cerradas ?? []), v.id];
+      await guardar();
+    }
     return { ok: true, pasos, fecha: asunto ? fechaFinal : "", aviso, pareja: nombrePareja };
   } catch (e) {
     console.error("[crm-oportunidades] aplicar:", e);
@@ -328,7 +351,7 @@ export async function aplicarEnOportunidad(env: Env, tareaId: string, entrada: E
 }
 
 const resumenOp = (p: PasosOp, copiar: boolean): string =>
-  [p.nota ? "nota creada" : "", p.tarea ? "siguiente tarea creada" : "", copiar && p.notaPareja ? "nota copiada a la otra oportunidad" : "", copiar && p.tareaPareja ? "tarea copiada a la otra oportunidad" : "", p.completada ? "tarea de hoy completa" : ""].filter(Boolean).join(" · ") || "nada todavía";
+  [p.nota ? "nota creada" : "", p.tarea ? "siguiente tarea creada" : "", copiar && p.notaPareja ? "nota copiada a la otra oportunidad" : "", copiar && p.tareaPareja ? "tarea copiada a la otra oportunidad" : "", p.completada ? "tarea de hoy completa" : "", p.cerradas?.length ? `${p.cerradas.length} tarea${p.cerradas.length === 1 ? "" : "s"} vencida${p.cerradas.length === 1 ? "" : "s"} más cerrada${p.cerradas.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "nada todavía";
 
 export function tarjetaResultadoOp(r: ResultadoOp, copiar: boolean): string {
   if (!r.ok) return `<div style="border-left:4px solid var(--bad);padding:8px 10px;font-size:12px;margin-top:6px"><b style="color:var(--bad)">No se terminó.</b> ${esc(r.error)}<div class="text-dim" style="margin-top:4px">Hecho hasta ahora: ${esc(resumenOp(r.pasos, copiar))}. Si vuelves a pulsarlo, no se repite lo ya hecho.</div></div>`;
@@ -348,8 +371,13 @@ export async function formularioOp(env: Env, tareaId: string, now = Date.now(), 
     const copiar = p.ok
       ? `<label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:8px 0"><input type="checkbox" name="copiar" value="1" checked style="margin-top:2px"><span><b style="color:var(--cream)">Copiar la nota y la tarea también a «${esc(p.pareja.nombre)}»</b> (${otra}, también tuya)</span></label>`
       : `<div class="text-dim" style="font-size:11.5px;margin:8px 0">↔ ${esc(p.motivo)} Solo se deja en esta oportunidad.</div>`;
+    const hoyF = hoyMadrid(now);
+    const venc = [...(await vencidasDe(env, deal.id, hoyF, [tareaId], f, now).catch(() => [])), ...(p.ok ? await vencidasDe(env, p.pareja.id, hoyF, [tareaId], f, now).catch(() => []) : [])];
+    const cerrar = venc.length
+      ? `<label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;margin:8px 0"><input type="checkbox" name="cerrar_vencidas" value="1" checked style="margin-top:2px"><span><b style="color:var(--cream)">Cerrar también ${venc.length} tarea${venc.length === 1 ? "" : "s"} vencida${venc.length === 1 ? "" : "s"} tuya${venc.length === 1 ? "" : "s"}</b> en ${p.ok ? "las dos oportunidades" : "esta oportunidad"}<br><span class="text-dim" style="font-size:10.5px">${venc.slice(0, 4).map((v) => `${esc(v.vence)} · ${esc(v.asunto.slice(0, 50))}`).join("<br>")}${venc.length > 4 ? `<br>…y ${venc.length - 4} más` : ""}</span></span></label>`
+      : "";
     const idF = "fn-" + tareaId;
-    return `<form id="${idF}" hx-post="/crm/oportunidades/nota-hecho" hx-target="#fo-${esc(tareaId)}" hx-swap="innerHTML" hx-disabled-elt="find button" hx-confirm="En Zoho se va a: dejar la nota, crear la siguiente tarea${p.ok ? " (también en la otra oportunidad si dejas marcada la casilla)" : ""} y marcar ESTA tarea como completa. ¿Confirmas?" style="margin:6px 0 0;text-align:left">
+    return `<form id="${idF}" hx-post="/crm/oportunidades/nota-hecho" hx-target="#fo-${esc(tareaId)}" hx-swap="innerHTML" hx-disabled-elt="find button" hx-confirm="En Zoho se va a: dejar la nota, crear la siguiente tarea${p.ok ? " (también en la otra oportunidad si dejas marcada la casilla)" : ""}, marcar ESTA tarea como completa${venc.length ? " y cerrar las tareas vencidas que dejes marcadas" : ""}. ¿Confirmas?" style="margin:6px 0 0;text-align:left">
       <input type="hidden" name="tarea" value="${esc(tareaId)}">
       <div style="font-size:11px;color:var(--dim);margin-bottom:3px">Oportunidad: <b>${esc(deal.nombre)}</b> · ${chipRama(rama)}</div>
       <label style="font-size:11.5px;color:var(--cream)"><b>Nota</b> (primera persona: «Hablé con…»)</label>
@@ -359,6 +387,7 @@ export async function formularioOp(env: Env, tareaId: string, now = Date.now(), 
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="date" name="fecha" min="${esc(hoy)}" value="${esc(masDias(hoy, 3))}" class="crm-in" style="font-size:12px">
         <select name="prioridad" class="crm-in" style="font-size:12px">${PRIORIDADES.map((x) => `<option value="${x}"${x === "media" ? " selected" : ""}>${ETIQ_PRIORIDAD[x].txt}</option>`).join("")}</select></div>
       ${copiar}
+      ${cerrar}
       <button class="bigbtn" style="cursor:pointer;padding:5px 12px;font-size:11.5px">✅ Guardar en Zoho y completar la tarea</button>
     </form>`;
   } catch (e) {

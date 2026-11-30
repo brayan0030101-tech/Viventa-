@@ -617,3 +617,20 @@ export async function crearTareaDeal(env: Env, deal: DealZoho, a: { asunto: stri
   const yo = await duenoZoho(env, f, now);
   return escribir(env, "/Tasks", "POST", { Subject: a.asunto.slice(0, 255), Due_Date: a.fecha, Status: "En Proceso", Owner: { id: yo.id }, What_Id: { id: deal.id }, $se_module: "Deals", ...(a.prioridad ? { Priority: VALOR_ZOHO_PRIORIDAD[a.prioridad] } : {}) }, f, now);
 }
+
+export interface TareaAbiertaDeal {
+  id: string;
+  asunto: string;
+  vence: string;
+  estado: string;
+  ownerId: string;
+}
+
+/** Tareas de una oportunidad que siguen sin completar (todas, de cualquier dueño: quien llama filtra). */
+export async function tareasAbiertasDeDeal(env: Env, dealId: string, f: FetchFn = fetch, now = Date.now()): Promise<TareaAbiertaDeal[]> {
+  if (!idValido(dealId)) return [];
+  const j = (await llamar(env, `/Deals/${dealId}/Tasks?fields=Subject,Status,Due_Date,Owner&per_page=200`, {}, f, now)) as { data?: Array<Record<string, unknown>> } | null;
+  return (j?.data ?? [])
+    .map((r) => ({ id: String(r["id"] ?? ""), asunto: String(r["Subject"] ?? ""), vence: String(r["Due_Date"] ?? ""), estado: String(r["Status"] ?? ""), ownerId: refId(r["Owner"]) }))
+    .filter((t) => idValido(t.id) && !ESTADOS_HECHOS.includes(t.estado));
+}
