@@ -6,7 +6,7 @@
 //   · WhatsApp fuera de las 24 h exige una plantilla aprobada por Meta (ajuste viventa_tpl_reactivacion); al responder el cliente, el bot
 //     sigue la conversación con la oferta ya preparada (queda como nota interna en el hilo).
 //   · Si en 10 días no responde: botón para pasarlo a «Cliente perdido» (motivo «Nunca me respondió») u omitirlo.
-import { ANALISIS_PREVIO, ESTILO_HUMANO, saludoDelMomento } from "./estilo-humano.local";
+import { ANALISIS_PREVIO, ESTILO_HUMANO, aplicarSaludo } from "./estilo-humano.local";
 import type { Env } from "../src/env";
 import { Db } from "../src/db/client";
 import { SettingsRepo } from "../src/db/settings";
@@ -238,7 +238,6 @@ export async function prepararMensaje(
   const prompt = `${REGLAS}
 
 ${ANALISIS_PREVIO}
-Momento del día: ${saludoDelMomento(now)}.
 
 DATOS DEL CLIENTE (el nombre y los contactos se omitieron):
 - País: ${cand.pais || "no indicado"}
@@ -465,7 +464,7 @@ export async function fragmentoPreparar(env: Env, leadId: string, forzar: boolea
     <form hx-post="/crm/reactivacion/enviar" hx-target="#${idEl(leadId)}" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" hx-confirm="¿Enviar este mensaje por WhatsApp a este cliente? Se envía una sola vez.">
       <input type="hidden" name="lead" value="${esc(leadId)}">
       <div style="font-size:12px;color:var(--cream);font-weight:600;margin-bottom:4px">Mensaje para el cliente (puedes editarlo)${b.ciudad ? ` · interés: ${esc(b.ciudad)}` : ""}</div>
-      <textarea id="${pid}" name="mensaje" rows="5" class="crm-in" style="width:100%;resize:vertical;font-size:12.5px;line-height:1.5">${esc(b.mensaje)}</textarea>
+      <textarea id="${pid}" name="mensaje" rows="5" class="crm-in" style="width:100%;resize:vertical;font-size:12.5px;line-height:1.5">${esc(aplicarSaludo(b.mensaje, now))}</textarea>
       <div class="text-muted" style="font-size:12px;margin:6px 0">Oferta usada: <b style="color:var(--cream)">${esc(b.oferta || "general (sin cifras)")}</b></div>
       <div class="text-dim" style="font-size:11px;margin-bottom:8px">Si el cliente escribió al bot en las últimas 24 h, sale este texto. Si no, WhatsApp exige una <b>plantilla aprobada</b>${hay ? ` (configurada: «${esc(hay)}»); el bot guarda esta oferta como nota interna y la usa cuando el cliente responda` : `, que todavía NO está configurada: el envío te avisará. Avísale a Brayan para crearla`}.</div>
       <button type="submit" class="bigbtn" style="cursor:pointer">✉ Enviar por WhatsApp</button>

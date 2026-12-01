@@ -3,7 +3,7 @@
 // vencidas y, al pulsar «Preparar mensaje», la IA lee la NOTA del candidato (lo que se hizo y en qué quedaron)
 // y redacta el mensaje con las reglas de Maricela. FASE 1: solo borradores — no se envía nada ni se cambia
 // nada en Zoho. A la IA nunca se le manda el nombre, correo ni teléfono del cliente (se anonimiza).
-import { ANALISIS_PREVIO, ESTILO_HUMANO, saludoDelMomento } from "./estilo-humano.local";
+import { ANALISIS_PREVIO, ESTILO_HUMANO, aplicarSaludo, saludoDelMomento, zonaDeTelefono } from "./estilo-humano.local";
 import type { Env } from "../src/env";
 import { Db } from "../src/db/client";
 import { workModel } from "../src/llm/work-model";
@@ -355,7 +355,7 @@ const REGLAS = `Eres la asistente de Maricela Naranjo (Viventa, asesoría para c
 6. LA TAREA DE HOY MANDA: el asunto de la tarea (y su descripción) dice exactamente qué hay que hacer hoy con este candidato, y el mensaje debe lograr ESO. Ejemplo: si la tarea es «Confirmar si desea agendar la videollamada», el mensaje pregunta justo eso; si es «Preguntar si revisó los proyectos», pregunta si los revisó. Solo si la tarea es genérica («Seguimiento WhatsApp», «Seguimiento») decides tú según las notas y las reglas anteriores.
 7. Además del mensaje, escribe el asunto de la SIGUIENTE tarea que se dejará en Zoho: una frase corta y concreta con lo que habrá que hacer la próxima vez, que normalmente empieza por «Llamar» (por ejemplo «Llamar para confirmar si desea agendar la videollamada»), según en qué quede este contacto.
 ${ESTILO_HUMANO}
-El mensaje es el WhatsApp que se deja tras la llamada sin respuesta. Empieza con "Hola [nombre]," (escribe literalmente [nombre]) y sigue con el saludo del momento. No inventes datos ni precios, no nombres proyectos ni constructoras, no menciones notas, tareas ni el sistema, y no prometas cosas que no están en las notas.`;
+El mensaje es el WhatsApp que se deja tras la llamada sin respuesta. Empieza con "Hola [nombre]," (escribe literalmente [nombre]) y sigue con «[saludo]» (literal) y la pregunta de cómo está. No inventes datos ni precios, no nombres proyectos ni constructoras, no menciones notas, tareas ni el sistema, y no prometas cosas que no están en las notas.`;
 
 /** Cada acción pide un mensaje, una nota y una siguiente tarea DISTINTOS (Maricela, 27 nov 2026: no es lo mismo llamar, escribir, pasar a futuro o dar por perdido). */
 const TAREA_REGLA = "La nota va en primera persona y dice lo que hice y por qué; la «tarea_siguiente» es lo que haré después.";
@@ -379,7 +379,7 @@ ${c.forzada ? GUIA_ACCION[c.forzada] : GUIA_TODAS}
 
 ${ANALISIS_PREVIO}
 
-Fecha de hoy: ${c.hoy}. Momento del día: ${c.saludo}.${c.sinHablar ? ` ${c.sinHablar}` : ""} Tarea de Zoho: «${anonimizar(c.tarea.asunto, c.nombre)}» (vence ${c.tarea.vence}).
+Fecha de hoy: ${c.hoy}.${c.sinHablar ? ` ${c.sinHablar}` : ""} Tarea de Zoho: «${anonimizar(c.tarea.asunto, c.nombre)}» (vence ${c.tarea.vence}).
 ${c.tarea.descripcion ? `Descripción de la tarea: ${anonimizar(c.tarea.descripcion, c.nombre).replace(/\s+/g, " ").slice(0, 400)}\n` : ""}
 NOTAS DEL CANDIDATO (la más reciente primero):
 ${notas}
@@ -657,7 +657,9 @@ export async function cambiarAccionBorrador(env: Env, tareaId: string, accion: s
   return true;
 }
 
-export function tarjetaBorrador(b: Borrador, cand: { movil: string; telefono: string; convId?: string }, hoy: string, reutilizado = false, escritura = false): string {
+export function tarjetaBorrador(b0: Borrador, cand: { movil: string; telefono: string; convId?: string }, hoy: string, reutilizado = false, escritura = false, ahora = Date.now()): string {
+  // El saludo depende de la hora de ESTE momento en la zona del cliente (por su teléfono), no de cuando se generó el borrador.
+  const b: Borrador = { ...b0, mensaje: aplicarSaludo(b0.mensaje, ahora, zonaDeTelefono(cand.movil || cand.telefono)) };
   const t = ETIQ_TEMP[b.temperatura];
   const tel = (cand.movil || cand.telefono).replace(/\D/g, "");
   const sig = b.diasSiguiente != null ? `${masDias(hoy, b.diasSiguiente)} (en ${b.diasSiguiente} día${b.diasSiguiente === 1 ? "" : "s"}; si cae en fin de semana o ese día ya tiene ${MAX_TAREAS_DIA} tareas, pasa al siguiente día con espacio)` : esCierre(b.accion) ? "ninguna: en este estado solo se deja la nota" : b.accion === "futuro" ? `no hace falta crearla: Zoho la programa solo a los 3 meses al pasar a «${ESTADO_FUTURO}»` : "no se crea otra: se cierra el seguimiento";
@@ -774,7 +776,7 @@ export async function fragmentoBorrador(env: Env, tareaId: string, forzar: boole
   } catch {
     /* sin botón de conversación */
   }
-  return tarjetaBorrador(r.borrador, cand, hoyMadrid(now), r.reutilizado, await escrituraActiva(env));
+  return tarjetaBorrador(r.borrador, cand, hoyMadrid(now), r.reutilizado, await escrituraActiva(env), now);
 }
 
 export async function renderSeguimientos(env: Env, now = Date.now(), f?: FetchFn): Promise<string> {

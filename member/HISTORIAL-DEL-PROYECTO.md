@@ -542,3 +542,8 @@
 - Primera prueba real de Maricela: copió bien la nota y la tarea a la pareja, pero quedaban abiertas tareas vencidas. Causa (comprobada en Zoho): solo se completaba la tarea clicada; la oportunidad Vivecasa tenía OTRA tarea suya vencida desde el 11 nov que no se tocaba.
 - Ahora el formulario lista las tareas vencidas (o de hoy) de Maricela en la oportunidad y en su pareja, con una casilla marcada «Cerrar también N tareas vencidas» y, al guardar, las cierra. Nunca cierra tareas de otra asesora, las futuras ni las recién creadas; las vencidas se listan ANTES de crear las nuevas y cada cierre se recuerda (reintentar no repite).
 - Prueba automática del caso (SV con una vencida vieja, una de otra asesora y una futura; VC con una vencida).
+
+## 1 dic 2026 — El saludo de los mensajes sale con la hora del momento, no con la de cuando se generó
+- Maricela vio «buenos días» a una hora que no era (mensaje de «pasar a futuro»). Causa: el borrador se guarda hasta 12 h y el saludo quedaba fijo desde que lo escribió la IA.
+- Ahora la IA escribe `[saludo]` literal y el panel lo cambia por «buenos días / buenas tardes / buenas noches» al MOSTRAR el mensaje, con la hora de la zona del cliente (prefijo del teléfono: +34 España, +57 Colombia…; sin teléfono, España). Los borradores viejos con «buenos días» al inicio también se corrigen al mostrarse.
+- Aplica a seguimientos y reactivación (reactivación usa la hora de España).

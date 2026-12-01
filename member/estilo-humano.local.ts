@@ -1,9 +1,11 @@
+import { ZONA_POR_DEFECTO, horaLocal, zonaPorTelefono } from "../src/lib/horarioCliente";
+
 // member/estilo-humano.local.ts — cómo deben sonar los mensajes que Maricela deja a sus clientes desde el panel (seguimientos y reactivación).
 // Pedido de Maricela y Brayan (24 nov 2026): menos robótico, más humano y cercano, y personalizado tras ANALIZAR al cliente antes de escribir.
 
-/** «buenos días / buenas tardes / buenas noches» según la hora de España (donde está Maricela cuando lo envía). */
-export function saludoDelMomento(now = Date.now()): string {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Europe/Madrid" }).format(new Date(now))) % 24;
+/** «buenos días / buenas tardes / buenas noches» según la hora de la ZONA DEL CLIENTE (por el prefijo de su teléfono; sin teléfono, España). */
+export function saludoDelMomento(now = Date.now(), tz = ZONA_POR_DEFECTO): string {
+  const h = horaLocal(now, tz);
   return h < 12 ? "buenos días" : h < 20 ? "buenas tardes" : "buenas noches";
 }
 
@@ -18,7 +20,7 @@ El mensaje se escribe a partir de ese análisis: tiene que sonar a que Maricela 
 
 /** Estilo del WhatsApp (se añade al final de las reglas de cada generador). */
 export const ESTILO_HUMANO = `Cómo debe sonar (muy importante): como Maricela escribiéndole a una persona a la que ya conoce, por WhatsApp, con calidez genuina. Nada de tono de empresa, de folleto ni de recordatorio automático.
-- Saluda con el nombre y el momento del día que se te indique, y pregunta cómo está («Hola [nombre], buenas tardes, ¿cómo estás?»). Si la conversación fue más formal, mantén el «usted».
+- Saluda con el nombre y con el saludo del momento, y pregunta cómo está. Escribe LITERALMENTE «[saludo]» (sin cambiarlo por «buenos días» ni «buenas tardes»: el sistema lo sustituye según la hora al mostrar el mensaje): «Hola [nombre], [saludo], ¿cómo estás?». Si la conversación fue más formal, mantén el «usted».
 - Retoma algo real y concreto de esta persona (lo que preguntó, lo que le preocupaba, algo que contó) en vez de frases genéricas como «te escribo para dar seguimiento».
 - Habla en primera persona y con frases naturales, como se dice en voz alta; puedes usar «no te preocupes», «cuéntame», «si prefieres, lo hacemos juntas».
 - Si le enviaste algo antes (proyectos, formulario, video) menciónalo con naturalidad. Si el enlace del formulario puede haber vencido (se envió hace más de 48 horas), dilo con tranquilidad y ofrécele enviarle uno nuevo; NUNCA escribas ni inventes un enlace.
@@ -26,3 +28,16 @@ export const ESTILO_HUMANO = `Cómo debe sonar (muy importante): como Maricela e
 - Un solo asunto principal (puede ir acompañado de lo que lo explica, como el video del formulario), cerrando con una invitación abierta a contar cómo lo ve o a resolver dudas, y una despedida cálida corta («Un abrazo»).
 - Largo: entre 3 y 6 renglones. Sin emojis. Sin listas. Sin repetir cifras ni datos personales sensibles (ingresos, documentos). No presiones ni agobies.
 - Evita las frases de robot: «le informamos», «nos permitimos», «estimado cliente», «quedamos atentos», «a la espera de su respuesta».`;
+
+/**
+ * El saludo NO se fija al generar el borrador (puede quedar guardado horas y salir «buenos días» por la tarde): el modelo escribe [saludo] y se cambia
+ * por el de la hora de España en el momento de MOSTRAR el mensaje. También corrige borradores viejos que ya traían «buenos días/tardes/noches» al inicio.
+ */
+export const zonaDeTelefono = (tel: string): string => zonaPorTelefono("ycloud", tel) ?? ZONA_POR_DEFECTO;
+
+export function aplicarSaludo(texto: string, now = Date.now(), tz = ZONA_POR_DEFECTO): string {
+  const hoy = saludoDelMomento(now, tz);
+  return texto
+    .replace(/\[saludo\]/gi, hoy)
+    .replace(/^([^\n]{0,60}?)\b(buenos d[ií]as|buenas tardes|buenas noches)\b/i, (_m, antes: string) => `${antes}${hoy}`);
+}
