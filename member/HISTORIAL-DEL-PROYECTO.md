@@ -547,3 +547,8 @@
 - Maricela vio «buenos días» a una hora que no era (mensaje de «pasar a futuro»). Causa: el borrador se guarda hasta 12 h y el saludo quedaba fijo desde que lo escribió la IA.
 - Ahora la IA escribe `[saludo]` literal y el panel lo cambia por «buenos días / buenas tardes / buenas noches» al MOSTRAR el mensaje, con la hora de la zona del cliente (prefijo del teléfono: +34 España, +57 Colombia…; sin teléfono, España). Los borradores viejos con «buenos días» al inicio también se corrigen al mostrarse.
 - Aplica a seguimientos y reactivación (reactivación usa la hora de España).
+
+## 3 dic 2026 — ¿Por qué Zoho muestra más tareas vencidas de oportunidades que «Seguimientos»?
+- Comprobado en Zoho (solo lectura, diags `tareas_deals` y `tareas_deals_otros`): en las 147 oportunidades de Maricela hay 72 tareas vencidas o de hoy. 41 son de Maricela (el CRM muestra las 41) y 31 son de OTRAS personas (p. ej. «Preventa Asignada» de otra asesora, vencida desde 2025). 63 oportunidades tienen alguna tarea vencida; 24 solo las tienen de otras personas.
+- Es a propósito: el CRM solo lista y cierra tareas de Maricela, nunca de otras asesoras. Zoho cuenta las oportunidades con cualquier tarea vencida.
+- Pendiente de decidir con Maricela: mostrar aparte, solo informativas, las tareas vencidas de otras personas.

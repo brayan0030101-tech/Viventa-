@@ -578,6 +578,72 @@ export async function runZohoDiag(env: Env, now = Date.now()): Promise<void> {
     }
     return;
   }
+  if (pedido === "tareas_deals") {
+    // Solo lectura: ¿por qué «Seguimientos» muestra menos tareas vencidas de oportunidades que Zoho?
+    await st.set("zoho_diag_pedir", "");
+    try {
+      const { coql, duenoZoho } = await import("./crm-zohoapi.local");
+      const { cargarOportunidades } = await import("./crm-oportunidades.local");
+      const { hoyMadrid: hoyM } = await import("./crm-seguimientos.local");
+      const hoy = hoyM(now);
+      const yo = await duenoZoho(env);
+      const tareas: Array<Record<string, unknown>> = [];
+      for (let off = 0; off < 2000; off += 200) {
+        const r = await coql(env, `select id, Subject, Due_Date, Status, What_Id, $se_module, Owner from Tasks where (Owner = '${yo.id}' and Status not in ('Completa','Completed')) order by Due_Date asc limit ${off}, 200`);
+        tareas.push(...r);
+        if (r.length < 200) break;
+      }
+      const venc = tareas.filter((t) => String(t["Due_Date"] ?? "") && String(t["Due_Date"]) <= hoy);
+      const porModulo: Record<string, number> = {};
+      for (const t of venc) porModulo[String(t["$se_module"] ?? "(ninguno)")] = (porModulo[String(t["$se_module"] ?? "(ninguno)")] ?? 0) + 1;
+      const { ops } = await cargarOportunidades(env, now);
+      const mias = new Set(ops.map((o) => o.id));
+      const deDeals = venc.filter((t) => String(t["$se_module"]) === "Deals");
+      const enMias = deDeals.filter((t) => mias.has(String((t["What_Id"] as { id?: string } | null)?.id ?? "")));
+      const estados: Record<string, number> = {};
+      for (const t of deDeals) estados[String(t["Status"])] = (estados[String(t["Status"])] ?? 0) + 1;
+      const sinFecha = tareas.filter((t) => !String(t["Due_Date"] ?? "")).length;
+      await st.set("zoho_diag_resultado", JSON.stringify({ hoy, abiertasTotal: tareas.length, vencidasOHoyTotal: venc.length, porModulo, vencidasDeDeals: deDeals.length, enDealsDeMaricela: enMias.length, enDealsDeOtros: deDeals.length - enMias.length, estados, sinFecha, dealsDeMaricela: ops.length }));
+    } catch (e) {
+      await st.set("zoho_diag_resultado", JSON.stringify({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+    }
+    return;
+  }
+  if (pedido === "tareas_deals_otros") {
+    // Solo lectura: oportunidades de Maricela con tareas vencidas de OTRAS personas (Zoho las cuenta; «Seguimientos» solo muestra las de Maricela).
+    await st.set("zoho_diag_pedir", "");
+    try {
+      const { coql, duenoZoho } = await import("./crm-zohoapi.local");
+      const { cargarOportunidades, tareasDeOportunidades } = await import("./crm-oportunidades.local");
+      const { hoyMadrid: hoyM } = await import("./crm-seguimientos.local");
+      const hoy = hoyM(now);
+      const yo = await duenoZoho(env);
+      const { ops } = await cargarOportunidades(env, now);
+      const mias = new Set(ops.map((o) => o.id));
+      const todas: Array<Record<string, unknown>> = [];
+      let tope = false;
+      const ids = [...mias];
+      for (let i = 0; i < ids.length; i += 40) {
+        const lote = ids.slice(i, i + 40).map((x) => `'${x}'`).join(",");
+        for (let off = 0; off < 1000; off += 200) {
+          const r = await coql(env, `select id, What_Id, Owner, Due_Date, Status from Tasks where ((What_Id in (${lote}) and Due_Date <= '${hoy}') and Status not in ('Completa','Completed')) limit ${off}, 200`);
+          todas.push(...r);
+          if (r.length < 200) break;
+          if (off >= 800) tope = true;
+        }
+      }
+      const enMias = todas.filter((t) => mias.has(String((t["What_Id"] as { id?: string } | null)?.id ?? "")));
+      const deOtros = enMias.filter((t) => String((t["Owner"] as { id?: string } | null)?.id ?? "") !== yo.id);
+      const dealsConOtros = new Set(deOtros.map((t) => String((t["What_Id"] as { id?: string }).id)));
+      const dealsConMias = new Set(enMias.filter((t) => String((t["Owner"] as { id?: string } | null)?.id ?? "") === yo.id).map((t) => String((t["What_Id"] as { id?: string }).id)));
+      const dealsConAlguna = new Set(enMias.map((t) => String((t["What_Id"] as { id?: string }).id)));
+      const filas = await tareasDeOportunidades(env, now);
+      await st.set("zoho_diag_resultado", JSON.stringify({ hoy, tope, tareasVencidasEnMisOportunidadesTodasLasPersonas: enMias.length, deMaricela: enMias.length - deOtros.length, deOtrasPersonas: deOtros.length, oportunidadesConAlgunaVencida: dealsConAlguna.size, oportunidadesConVencidaDeMaricela: dealsConMias.size, oportunidadesSoloConVencidasDeOtros: [...dealsConOtros].filter((d) => !dealsConMias.has(d)).length, filasQueMuestraElCRM: filas.length }));
+    } catch (e) {
+      await st.set("zoho_diag_resultado", JSON.stringify({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+    }
+    return;
+  }
   if (pedido.startsWith("cerrar_tareas:")) {
     // Completa tareas que quedaron abiertas por el fallo de «Ya lo envié» (ids separados por coma).
     await st.set("zoho_diag_pedir", "");
