@@ -6,7 +6,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Env } from "../src/env";
 import { Db } from "../src/db/client";
 import { SettingsRepo } from "../src/db/settings";
-import { bloqueSaludoMenu, tarjetaBienvenida, paginaPerfil, fotoValida, limpiarFrases, type PerfilVista } from "./crm-personal.local";
+import { bloqueSaludoMenu, tarjetaBienvenida, paginaPerfil, fotoValida, limpiarFrases, cumpleValido, colorValido, estiloColor, primerNombre, type PerfilVista } from "./crm-personal.local";
 import { BASE, conUsuario, crmLayout, paginaSimple, reBase, modoValido, esEmbebido, ESTILO_CAMPO, ESTILO_BOTON, type ModoCrm } from "./crm-shell.local";
 import { LOGO_SVG } from "./crm-logo.local";
 
@@ -180,10 +180,10 @@ export async function listarUsuarios(env: Env): Promise<Array<UsuarioCrm & { pen
 
 // ─── Páginas de acceso ───────────────────────────────────────────────────────
 
-function paginaLogin(error?: string, correo = ""): string {
+function paginaLogin(error?: string, correo = "", chao = ""): string {
   return paginaSimple(
     "Entrar",
-    `${error ? `<div style="background:rgba(255,122,138,.12);border:1px solid var(--bad);color:var(--bad);padding:9px 12px;font-size:12.5px;margin-bottom:14px">${esc(error)}</div>` : ""}
+    `${chao ? `<div style="background:var(--accent-soft);border-left:4px solid var(--accent);color:var(--cream);padding:10px 12px;font-size:13px;margin-bottom:14px">¡Hasta pronto, ${esc(chao.slice(0, 40))}! 💛 Descansa: hoy también hiciste un buen trabajo.</div>` : ""}${error ? `<div style="background:rgba(255,122,138,.12);border:1px solid var(--bad);color:var(--bad);padding:9px 12px;font-size:12.5px;margin-bottom:14px">${esc(error)}</div>` : ""}
     <form method="POST" action="${BASE}/login">
       <label style="font-size:12px;color:var(--muted)">Correo</label>
       <input name="correo" type="email" autocomplete="username" required value="${esc(correo)}" style="${ESTILO_CAMPO}">
@@ -227,7 +227,7 @@ export function crmApp(): Hono<Vars> {
     if ((await leerModo(c.env)) === "junto") return c.redirect("/admin/crm");
     if (!llaveSesion(c.env)) return c.text("El CRM todavía no está configurado (falta CRM_SESSION_SECRET).", 503);
     if (await usuarioDeSesion(c.env, getCookie(c, COOKIE))) return c.redirect(BASE);
-    return c.html(paginaLogin());
+    return c.html(paginaLogin(undefined, "", c.req.query("chao")));
   });
 
   app.post("/login", async (c) => {
@@ -242,9 +242,10 @@ export function crmApp(): Hono<Vars> {
     return c.redirect(BASE);
   });
 
-  app.get("/salir", (c) => {
+  app.get("/salir", async (c) => {
+    const u = await usuarioDeSesion(c.env, getCookie(c, COOKIE)).catch(() => null);
     deleteCookie(c, COOKIE, { path: BASE });
-    return c.redirect(`${BASE}/login`);
+    return c.redirect(`${BASE}/login${u?.nombre ? `?chao=${encodeURIComponent(primerNombre(u.nombre))}` : ""}`);
   });
 
   app.get("/invitacion/:token", async (c) => {
@@ -297,16 +298,16 @@ export function crmApp(): Hono<Vars> {
   const perfilDe = async (env: Env, u: UsuarioCrm): Promise<PerfilVista> => {
     const db = new Db(env.DB);
     const filas = await db.all<{ key: string; v: string | null; len: number; u: number }>(
-      "SELECT key, CASE WHEN key = ? THEN '' ELSE value END AS v, length(value) AS len, updated_at AS u FROM settings WHERE key IN (?,?,?)",
-      [`crm_foto:${u.id}`, `crm_foto:${u.id}`, `crm_frases:${u.id}`, `crm_sinbienv:${u.id}`],
+      "SELECT key, CASE WHEN key = ? THEN '' ELSE value END AS v, length(value) AS len, updated_at AS u FROM settings WHERE key IN (?,?,?,?,?)",
+      [`crm_foto:${u.id}`, `crm_foto:${u.id}`, `crm_frases:${u.id}`, `crm_sinbienv:${u.id}`, `crm_cumple:${u.id}`, `crm_color:${u.id}`],
     ).catch(() => []);
     const g = (k: string) => filas.find((f) => f.key === `${k}:${u.id}`);
-    return { nombre: u.nombre || u.correo, tieneFoto: (g("crm_foto")?.len ?? 0) > 0, propias: limpiarFrases(g("crm_frases")?.v ?? ""), sinBienvenida: (g("crm_sinbienv")?.v ?? "") === "1", version: g("crm_foto")?.u ?? 0 };
+    return { nombre: u.nombre || u.correo, tieneFoto: (g("crm_foto")?.len ?? 0) > 0, propias: limpiarFrases(g("crm_frases")?.v ?? ""), sinBienvenida: (g("crm_sinbienv")?.v ?? "") === "1", version: g("crm_foto")?.u ?? 0, cumple: g("crm_cumple")?.v ?? "", color: colorValido(g("crm_color")?.v ?? "rosa") };
   };
   const pagina = async (c: Context<Vars>, html: string, opts: { sinBienvenida?: boolean } = {}) => {
     const u = c.get("usuario");
     const perfil = u ? await perfilDe(c.env, u) : null;
-    const extra = perfil ? { menu: bloqueSaludoMenu(perfil), bienvenida: opts.sinBienvenida ? "" : tarjetaBienvenida(perfil) } : undefined;
+    const extra = perfil ? { menu: bloqueSaludoMenu(perfil), bienvenida: opts.sinBienvenida ? "" : tarjetaBienvenida(perfil), estilo: estiloColor(perfil.color) } : undefined;
     return c.html(conUsuario(html, u ? { nombre: u.nombre, correo: u.correo, rol: u.rol } : null, extra));
   };
   // Personalización: foto, frases y bienvenida de cada persona
@@ -317,6 +318,13 @@ export function crmApp(): Hono<Vars> {
     if (!f || !f.ok) return c.body(null, 404);
     const bin = Uint8Array.from(atob(f.base64), (ch) => ch.charCodeAt(0));
     return new Response(bin, { headers: { "Content-Type": f.mime, "Cache-Control": "private, max-age=3600" } });
+  });
+  app.get("/resumen-dia", async (c) => {
+    const u = c.get("usuario");
+    if (!u) return c.body(null, 401);
+    const { datosResumen, ventasParaCelebrar, htmlResumen } = await import("./crm-resumen.local");
+    const [d, ventas] = await Promise.all([datosResumen(c.env, u.id), ventasParaCelebrar(c.env, u.id)]);
+    return c.html(htmlResumen(d, ventas, u.nombre || u.correo));
   });
   app.get("/perfil", async (c) => {
     const u = c.get("usuario")!;
@@ -343,6 +351,8 @@ export function crmApp(): Hono<Vars> {
     const st = new SettingsRepo(new Db(c.env.DB));
     await st.set(`crm_frases:${u.id}`, limpiarFrases(String(f["frases"] ?? "")).join("\n"));
     await st.set(`crm_sinbienv:${u.id}`, String(f["sin_bienvenida"] ?? "") === "1" ? "1" : "");
+    await st.set(`crm_color:${u.id}`, colorValido(String(f["color"] ?? "rosa")));
+    await st.set(`crm_cumple:${u.id}`, cumpleValido(String(f["cumple_dia"] ?? ""), String(f["cumple_mes"] ?? "")));
     return c.redirect(`${BASE}/perfil?ok=frases`);
   });
   const xlsx = (data: Uint8Array, nombre: string) =>

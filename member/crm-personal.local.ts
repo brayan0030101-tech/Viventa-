@@ -108,6 +108,51 @@ export interface PerfilVista {
   sinBienvenida?: boolean;
   /** Cambia cuando se cambia la foto, para que el navegador no use la vieja. */
   version?: number;
+  /** Cumpleaños como «MM-DD» (sin año) y color elegido del CRM. */
+  cumple?: string;
+  color?: string;
+}
+
+// ─── Colores del CRM (cada persona elige el suyo) ───
+export const COLORES: Record<string, { nombre: string; oscuro: [string, string]; claro: [string, string] }> = {
+  rosa: { nombre: "Rosa Viventa", oscuro: ["#E60D6F", "#F2A2C6"], claro: ["#E60D6F", "#C70A60"] },
+  azul: { nombre: "Azul", oscuro: ["#3B82F6", "#93C5FD"], claro: ["#2563EB", "#1D4ED8"] },
+  verde: { nombre: "Verde", oscuro: ["#10B981", "#6EE7B7"], claro: ["#059669", "#047857"] },
+  morado: { nombre: "Morado", oscuro: ["#8B5CF6", "#C4B5FD"], claro: ["#7C3AED", "#6D28D9"] },
+  naranja: { nombre: "Naranja", oscuro: ["#F97316", "#FDBA74"], claro: ["#EA580C", "#C2410C"] },
+  turquesa: { nombre: "Turquesa", oscuro: ["#06B6D4", "#67E8F9"], claro: ["#0891B2", "#0E7490"] },
+};
+export const colorValido = (c: string): string => (c in COLORES ? c : "rosa");
+const rgba = (hex: string, a: number): string => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+/** Estilo que cambia el color de acento del CRM para esa persona (vacío con el rosa de Viventa). */
+export function estiloColor(clave: string | undefined): string {
+  const k = colorValido(clave ?? "rosa");
+  if (k === "rosa") return "";
+  const c = COLORES[k]!;
+  return `<style id="crm-color">:root{--accent:${c.oscuro[0]};--accent-2:${c.oscuro[1]};--accent-soft:${rgba(c.oscuro[0], 0.15)}}html[data-tema="claro"]{--accent:${c.claro[0]};--accent-2:${c.claro[1]};--accent-soft:${rgba(c.claro[0], 0.09)}}</style>`;
+}
+
+// ─── Cumpleaños y fechas especiales ───
+/** «MM-DD» válido o "". */
+export function cumpleValido(dia: string, mes: string): string {
+  const d = Number(dia), m = Number(mes);
+  if (!Number.isInteger(d) || !Number.isInteger(m) || m < 1 || m > 12 || d < 1) return "";
+  const max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]!;
+  return d > max ? "" : `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+/** Mensaje especial del día (cumpleaños de la persona o una fecha señalada), o null. */
+export function celebracionDelDia(fechaIsoHoy: string, cumple: string | undefined, nombre: string): { emoji: string; texto: string } | null {
+  const md = fechaIsoHoy.slice(5);
+  const n = primerNombre(nombre);
+  if (cumple && cumple === md) return { emoji: "🎂", texto: `¡Feliz cumpleaños, ${n}! Que hoy te llegue todo lo bueno que repartes a los demás.` };
+  const fijas: Record<string, { emoji: string; texto: string }> = {
+    "12-24": { emoji: "🎄", texto: `Feliz Nochebuena, ${n}. Gracias por todo lo que das este año.` },
+    "12-25": { emoji: "🎄", texto: `Feliz Navidad, ${n}. Que hoy el descanso y la familia sean lo primero.` },
+    "12-31": { emoji: "🥂", texto: `Último día del año, ${n}. Mira cuánto has construido: estás cerrando un gran año.` },
+    "01-01": { emoji: "🎆", texto: `¡Feliz año nuevo, ${n}! Que este año venga lleno de llaves entregadas y sueños cumplidos.` },
+    "03-08": { emoji: "💐", texto: `Feliz Día de la Mujer, ${n}. Gracias por ser ejemplo de constancia.` },
+  };
+  return fijas[md] ?? null;
 }
 
 const mayus = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
@@ -132,6 +177,7 @@ export function tarjetaBienvenida(p: PerfilVista, now = Date.now()): string {
   if (p.sinBienvenida) return "";
   const fecha = fechaIso(now);
   const frase = fraseDelDia(fecha, p.propias);
+  const cel = celebracionDelDia(fecha, p.cumple, p.nombre);
   const todas = JSON.stringify([...p.propias, ...FRASES]).replace(/</g, "\\u003c");
   return `<div id="bienvenida" style="display:none;position:relative;margin-bottom:18px;padding:20px 22px;background:linear-gradient(135deg,var(--accent-soft),var(--panel));border:1px solid var(--linelit);border-left:5px solid var(--accent)">
     <button type="button" onclick="cerrarBienvenida()" title="Cerrar" style="position:absolute;top:8px;right:12px;background:none;border:0;color:var(--dim);font-size:20px;cursor:pointer;line-height:1">×</button>
@@ -140,7 +186,9 @@ export function tarjetaBienvenida(p: PerfilVista, now = Date.now()): string {
       <div style="flex:1;min-width:230px">
         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)">${esc(fechaLarga(now))}</div>
         <div style="font-size:22px;font-weight:700;color:var(--cream);margin:2px 0 8px">${esc(mayus(saludoDelMomento(now)))}, ${esc(primerNombre(p.nombre))} 🌟</div>
+        ${cel ? `<div style="font-size:14.5px;font-weight:600;color:var(--accent);margin-bottom:6px">${cel.emoji} ${esc(cel.texto)}</div>` : ""}
         <div id="frase-dia" style="font-size:14.5px;line-height:1.55;color:var(--cream);font-style:italic">«${esc(frase)}»</div>
+        <div id="resumen-dia" hx-get="/crm/resumen-dia" hx-trigger="revealed" hx-swap="innerHTML" style="margin-top:10px;font-size:13px;color:var(--muted)">Preparando tu resumen del día…</div>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="ghostbtn" onclick="otraFrase()" style="border:1px solid var(--line);background:none;color:var(--muted);padding:5px 12px;font-size:12px;cursor:pointer">🔄 Otra frase</button>
           <button type="button" class="bigbtn" onclick="cerrarBienvenida()" style="background:var(--accent);color:#fff;border:0;padding:6px 16px;font-size:12.5px;font-weight:600;cursor:pointer">Empezar el día</button>
@@ -178,10 +226,16 @@ export function paginaPerfil(p: PerfilVista, aviso = ""): string {
           <div id="foto-msg" style="font-size:12px;margin-top:6px"></div></div></div>
     </div>
     <div class="crm-card" style="padding:20px;margin-bottom:16px">
-      <div style="font-weight:700;color:var(--cream);margin-bottom:4px">Mis frases</div>
+      <div style="font-weight:700;color:var(--cream);margin-bottom:4px">Mis frases, mi color y mi cumpleaños</div>
       <div class="text-dim" style="font-size:12px;margin-bottom:8px">Escribe las tuyas, una por línea: se mezclan con las del CRM y también pueden salir como frase del día.</div>
       <form method="POST" action="/crm/perfil/frases">
         <textarea name="frases" rows="6" class="crm-in" style="width:100%;font-size:13px" placeholder="Una frase por línea">${esc(propias)}</textarea>
+        <div style="font-weight:700;color:var(--cream);margin:14px 0 6px">Mi color</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">${Object.entries(COLORES).map(([k, c]) => `<label style="cursor:pointer;text-align:center;font-size:11px;color:var(--muted)"><input type="radio" name="color" value="${k}"${colorValido(p.color ?? "rosa") === k ? " checked" : ""} style="display:block;margin:0 auto 3px"><span style="display:block;width:30px;height:30px;border-radius:50%;background:${c.oscuro[0]};margin:0 auto 3px"></span>${esc(c.nombre)}</label>`).join("")}</div>
+        <div style="font-weight:700;color:var(--cream);margin:14px 0 6px">Mi cumpleaños</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><select name="cumple_dia" class="crm-in"><option value="">Día</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${p.cumple && Number(p.cumple.slice(3)) === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
+          <select name="cumple_mes" class="crm-in"><option value="">Mes</option>${MESES.map((m, i) => `<option value="${i + 1}"${p.cumple && Number(p.cumple.slice(0, 2)) === i + 1 ? " selected" : ""}>${m}</option>`).join("")}</select>
+          <span class="text-dim" style="font-size:11.5px">Ese día el CRM te felicita. Solo lo ves tú.</span></div>
         <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin:10px 0"><input type="checkbox" name="sin_bienvenida" value="1"${p.sinBienvenida ? " checked" : ""}> No mostrar la tarjeta de bienvenida al entrar</label>
         <button class="bigbtn" style="background:var(--accent);color:#fff;border:0;padding:7px 16px;font-size:12.5px;font-weight:600;cursor:pointer">Guardar</button>
       </form>

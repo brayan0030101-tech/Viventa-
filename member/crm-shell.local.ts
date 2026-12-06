@@ -201,8 +201,9 @@ ${ESTILO_BASE}
 }
 
 /** Reemplaza el marcador por el bloque del usuario (nombre, rol y «Cerrar sesión») y oculta lo de administrador a quien no lo es. */
-export function conUsuario(html: string, u: { nombre: string; correo: string; rol: "admin" | "equipo" } | null, extra?: { menu: string; bienvenida: string }): string {
+export function conUsuario(html: string, u: { nombre: string; correo: string; rol: "admin" | "equipo" } | null, extra?: { menu: string; bienvenida: string; estilo?: string }): string {
   let out = html.replace(MARCA_SALUDO, () => extra?.menu ?? "").replace(MARCA_BIENVENIDA, () => extra?.bienvenida ?? "");
+  if (extra?.estilo) out = out.replace("</head>", () => `${extra.estilo}</head>`);
   if (!u || u.rol !== "admin") out = out.replace(/<a class="nav[^"]*" href="[^"]*" data-solo-admin="1">.*?<\/a>/gs, "");
   out = out.replace(/ data-solo-admin="[01]"/g, "");
   const bloque = u

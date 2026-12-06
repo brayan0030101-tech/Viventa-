@@ -90,7 +90,7 @@ describe("acceso al CRM", () => {
     const cookie = await usuario("maricela@viventa.co", "equipo");
     expect((await pedir("/crm", {}, cookie)).status).toBe(200);
     const salir = await pedir("/crm/salir", {}, cookie);
-    expect(salir.headers.get("location")).toBe("/crm/login");
+    expect(salir.headers.get("location")).toBe("/crm/login?chao=Maricela"); // se despide por su nombre
     const u = await db.first<{ id: string }>("SELECT id FROM crm_users WHERE correo = 'maricela@viventa.co'");
     await nuevaInvitacion(env, u!.id);
     expect((await pedir("/crm", {}, cookie)).status).toBe(302); // sesión anterior invalidada

@@ -5,7 +5,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { Hono } from "hono";
 import { createTestMiniflare } from "../helpers/miniflareSetup";
 import { crmApp, crearInvitacion, __reiniciarTabla } from "../../member/crm-app.local";
-import { FRASES, fraseDelDia, limpiarFrases, fotoValida, fechaLarga, tarjetaBienvenida, bloqueSaludoMenu, primerNombre } from "../../member/crm-personal.local";
+import { FRASES, fraseDelDia, limpiarFrases, fotoValida, fechaLarga, tarjetaBienvenida, bloqueSaludoMenu, primerNombre, celebracionDelDia, cumpleValido, estiloColor, colorValido } from "../../member/crm-personal.local";
+import { calcularRacha, htmlResumen } from "../../member/crm-resumen.local";
 import type { Env } from "../../src/env";
 
 let env: Env;
@@ -108,5 +109,78 @@ describe("el CRM saluda y guarda la foto de cada persona", () => {
     expect(perfil).toContain("Hoy cierro dos ventas");
     expect(perfil).toContain("Soy constante");
     expect(await (await pedir("/crm", {}, cookie)).text()).not.toContain('id="bienvenida"');
+  });
+});
+
+describe("cumpleaños, colores, resumen y despedida", () => {
+  it("felicita en el cumpleaños y en fechas señaladas, y solo ese día", () => {
+    expect(celebracionDelDia("2026-12-06", "12-06", "Maricela Naranjo")?.texto).toMatch(/Feliz cumpleaños, Maricela/);
+    expect(celebracionDelDia("2026-12-07", "12-06", "Maricela")).toBeNull();
+    expect(celebracionDelDia("2026-12-25", "", "Ana")?.emoji).toBe("🎄");
+    expect(celebracionDelDia("2027-01-01", undefined, "Ana")?.texto).toMatch(/año nuevo/);
+    expect(celebracionDelDia("2026-03-08", "", "Ana")?.texto).toMatch(/Día de la Mujer/);
+  });
+  it("valida el cumpleaños", () => {
+    expect(cumpleValido("6", "12")).toBe("12-06");
+    expect(cumpleValido("31", "4")).toBe("");
+    expect(cumpleValido("29", "2")).toBe("02-29");
+    expect(cumpleValido("", "3")).toBe("");
+    expect(cumpleValido("x", "y")).toBe("");
+  });
+  it("el color rosa de Viventa no añade estilo; los demás cambian el acento en claro y oscuro", () => {
+    expect(estiloColor("rosa")).toBe("");
+    expect(estiloColor(undefined)).toBe("");
+    const azul = estiloColor("azul");
+    expect(azul).toContain("--accent:#3B82F6");
+    expect(azul).toContain('html[data-tema="claro"]{--accent:#2563EB');
+    expect(colorValido("<script>")).toBe("rosa");
+  });
+  it("la racha cuenta días seguidos hasta hoy o ayer", () => {
+    expect(calcularRacha(["2026-12-04", "2026-12-05", "2026-12-06"], "2026-12-06")).toBe(3);
+    expect(calcularRacha(["2026-12-04", "2026-12-05"], "2026-12-06")).toBe(2); // hoy aún no, ayer sí
+    expect(calcularRacha(["2026-12-03"], "2026-12-06")).toBe(0);
+    expect(calcularRacha(["2026-12-06", "2026-12-04"], "2026-12-06")).toBe(1);
+  });
+  it("el resumen muestra lo de hoy, la semana, la racha y felicita las ventas; nunca inventa lo que no sabe", () => {
+    const d = { tareas: 12, altas: 3, llamadasHoy: 2, seguimientosSemana: 9, racha: 4, conversacionesSemana: 30 };
+    const h = htmlResumen(d, ["Ana Pérez - SV pasó a «Facturado»"], "Maricela Naranjo");
+    expect(h).toContain("12 tareas");
+    expect(h).toContain("3 de prioridad alta");
+    expect(h).toContain("2 videollamadas");
+    expect(h).toContain("9 seguimientos hechos");
+    expect(h).toContain("Racha de");
+    expect(h).toContain("¡Felicidades, Maricela!");
+    expect(htmlResumen({ ...d, tareas: 0 }, [], "Ana")).toContain("Día despejado");
+    const sinDatos = htmlResumen({ tareas: null, altas: null, llamadasHoy: null, seguimientosSemana: 0, racha: 0, conversacionesSemana: null }, [], "Ana");
+    expect(sinDatos).not.toMatch(/tarea|videollamada/);
+    expect(htmlResumen({ ...d, racha: 1, llamadasHoy: 0 }, [], "Ana")).not.toMatch(/Racha|videollamada/);
+    expect(htmlResumen({ ...d, tareas: 1 }, [], "<b>Ana")).not.toContain("<b>Ana");
+  });
+  it("guarda su color y su cumpleaños, aplica el color y felicita ese día", async () => {
+    const cookie = await usuario("maricela@viventa.co", "Maricela Naranjo");
+    await pedir("/crm/perfil/frases", form({ frases: "", color: "morado", cumple_dia: "6", cumple_mes: "12" }), cookie);
+    const html = await (await pedir("/crm", {}, cookie)).text();
+    expect(html).toContain('id="crm-color"');
+    expect(html).toContain("--accent:#8B5CF6");
+    const perfil = await (await pedir("/crm/perfil", {}, cookie)).text();
+    expect(perfil).toMatch(/value="morado" checked/);
+    expect(perfil).toMatch(/<option value="6" selected>/);
+    const raro = await pedir("/crm/perfil/frases", form({ frases: "", color: "<x>", cumple_dia: "40", cumple_mes: "13" }), cookie);
+    expect(raro.status).toBe(302);
+    expect(await (await pedir("/crm", {}, cookie)).text()).not.toContain('id="crm-color"');
+  });
+  it("el resumen del día responde sin Zoho conectado y pide sesión", async () => {
+    const cookie = await usuario("maricela@viventa.co", "Maricela Naranjo");
+    const r = await pedir("/crm/resumen-dia", {}, cookie);
+    expect(r.status).toBe(200);
+    expect((await r.text()).length).toBeGreaterThan(5);
+    expect((await pedir("/crm/resumen-dia")).status).toBe(302);
+  });
+  it("al cerrar sesión se despide por su nombre", async () => {
+    const cookie = await usuario("maricela@viventa.co", "Maricela Naranjo");
+    const r = await pedir("/crm/salir", {}, cookie);
+    expect(r.headers.get("location")).toBe("/crm/login?chao=Maricela");
+    expect(await (await pedir("/crm/login?chao=Maricela")).text()).toContain("Hasta pronto, Maricela");
+    expect(await (await pedir("/crm/login?chao=%3Cb%3E")).text()).not.toContain("<b>");
   });
 });
