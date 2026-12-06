@@ -552,3 +552,11 @@
 - Comprobado en Zoho (solo lectura, diags `tareas_deals` y `tareas_deals_otros`): en las 147 oportunidades de Maricela hay 72 tareas vencidas o de hoy. 41 son de Maricela (el CRM muestra las 41) y 31 son de OTRAS personas (p. ej. «Preventa Asignada» de otra asesora, vencida desde 2025). 63 oportunidades tienen alguna tarea vencida; 24 solo las tienen de otras personas.
 - Es a propósito: el CRM solo lista y cierra tareas de Maricela, nunca de otras asesoras. Zoho cuenta las oportunidades con cualquier tarea vencida.
 - Pendiente de decidir con Maricela: mostrar aparte, solo informativas, las tareas vencidas de otras personas.
+
+## 6 dic 2026 — El CRM se siente «de cada persona»: foto, saludo, frase del día y «Mi perfil»
+- Pedido de Brayan: personalizar el CRM de Maricela. Nuevo `member/crm-personal.local.ts`.
+- **Menú lateral:** foto (o iniciales si no hay) + «Buenos días/tardes/noches, Maricela 👋» con la hora de España.
+- **Tarjeta de bienvenida** al entrar (una vez al día por navegador, se cierra con un clic): fecha, saludo, frase de ánimo del día (60 frases propias, sin atribuir) y botón «Otra frase».
+- **Mi perfil** (`/crm/perfil`): sube su foto (se reduce en el navegador a 320 px y se guarda en D1; solo la ve ella), escribe sus propias frases (una de cada tres jornadas sale una suya) y puede quitar la bienvenida.
+- Todo es por usuario (cada persona ve su foto y su nombre). Solo en la vista separada del CRM (`/crm`); dentro del panel de Forja no aparece.
+- No toca Zoho ni escribe nada fuera del CRM. Sin llamadas a IA ni a Zoho al entrar (no gasta cupo).

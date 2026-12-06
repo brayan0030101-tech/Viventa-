@@ -28,8 +28,11 @@ const esc = (v: string | null | undefined): string =>
 
 /** Marcador que cada ruta reemplaza con el usuario que tiene la sesión (sin tocar el env compartido). */
 export const MARCA_USUARIO = "<!--CRM_USUARIO-->";
+/** Marcadores de la personalización: foto y saludo arriba del menú, y tarjeta de bienvenida al inicio de la página. */
+export const MARCA_SALUDO = "<!--CRM_SALUDO-->";
+export const MARCA_BIENVENIDA = "<!--CRM_BIENVENIDA-->";
 
-export type Seccion = "leads" | "gastos" | "prospeccion" | "reactivacion" | "oportunidades" | "auditoria" | "cotizaciones" | "seguimientos" | "poragendar" | "humano" | "plan" | "embudo" | "instrucciones" | "pruebas" | "pipeline" | "calendario" | "agendar" | "informes" | "recomendaciones" | "zoho" | "usuarios" | "modo";
+export type Seccion = "leads" | "gastos" | "prospeccion" | "reactivacion" | "oportunidades" | "auditoria" | "cotizaciones" | "seguimientos" | "poragendar" | "humano" | "plan" | "embudo" | "instrucciones" | "pruebas" | "pipeline" | "calendario" | "agendar" | "informes" | "recomendaciones" | "zoho" | "usuarios" | "modo" | "perfil";
 
 const ESTILO_BASE = `<style>
   :root{
@@ -150,6 +153,7 @@ const TITULOS: Record<Seccion, string> = {
   reactivacion: "Reactivación de clientes para después",
   usuarios: "Usuarios",
   modo: "Vista del CRM",
+  perfil: "Mi perfil",
 };
 
 /** Pestañas internas para cuando el CRM se ve DENTRO del panel de Forja (allí solo hay un botón «CRM»). */
@@ -183,12 +187,13 @@ ${ESTILO_BASE}
       <a href="${BASE}"><img class="logo-oscuro" src="${BASE}/logo.svg" alt="Viventa" style="height:30px;width:auto;display:block"><img class="logo-claro" src="${BASE}/logo.svg?tema=claro" alt="Viventa" style="height:30px;width:auto"></a>
       <div style="font-size:10px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin-top:8px">CRM · Maricela Naranjo</div>
     </div>
+    ${MARCA_SALUDO}
     <nav class="sb-nav">${nav}</nav>
     ${MARCA_USUARIO}
   </aside>
   <div style="min-width:0">
     <header class="topbar" style="display:flex;align-items:center;gap:14px"><h1 style="font-weight:700;font-size:21px;margin:0;letter-spacing:-.01em">${TITULOS[opts.activa]}</h1><span style="margin-left:auto">${BOTON_TEMA}</span></header>
-    <main>${opts.body}</main>
+    <main>${MARCA_BIENVENIDA}${opts.body}</main>
   </div>
 </div>
 <div id="modal-root"></div>
@@ -196,14 +201,14 @@ ${ESTILO_BASE}
 }
 
 /** Reemplaza el marcador por el bloque del usuario (nombre, rol y «Cerrar sesión») y oculta lo de administrador a quien no lo es. */
-export function conUsuario(html: string, u: { nombre: string; correo: string; rol: "admin" | "equipo" } | null): string {
-  let out = html;
+export function conUsuario(html: string, u: { nombre: string; correo: string; rol: "admin" | "equipo" } | null, extra?: { menu: string; bienvenida: string }): string {
+  let out = html.replace(MARCA_SALUDO, () => extra?.menu ?? "").replace(MARCA_BIENVENIDA, () => extra?.bienvenida ?? "");
   if (!u || u.rol !== "admin") out = out.replace(/<a class="nav[^"]*" href="[^"]*" data-solo-admin="1">.*?<\/a>/gs, "");
   out = out.replace(/ data-solo-admin="[01]"/g, "");
   const bloque = u
     ? `<div style="padding:14px;border-top:1px solid var(--line)"><div style="font-size:12.5px;font-weight:600;color:var(--cream)">${esc(u.nombre || u.correo)}</div>
         <div style="font-size:10.5px;color:var(--dim);margin-bottom:8px">${u.rol === "admin" ? "Administrador" : "Equipo"} · ${esc(u.correo)}</div>
-        <a href="${BASE}/salir" class="ghostbtn" style="display:inline-block;border:1px solid var(--line);padding:5px 12px;font-size:11.5px;color:var(--muted)">Cerrar sesión</a></div>`
+        <a href="${BASE}/perfil" class="ghostbtn" style="display:inline-block;border:1px solid var(--line);padding:5px 12px;font-size:11.5px;color:var(--muted);margin-right:6px">Mi perfil</a><a href="${BASE}/salir" class="ghostbtn" style="display:inline-block;border:1px solid var(--line);padding:5px 12px;font-size:11.5px;color:var(--muted)">Cerrar sesión</a></div>`
     : "";
   return out.replace(MARCA_USUARIO, bloque);
 }

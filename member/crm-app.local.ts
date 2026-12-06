@@ -6,6 +6,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Env } from "../src/env";
 import { Db } from "../src/db/client";
 import { SettingsRepo } from "../src/db/settings";
+import { bloqueSaludoMenu, tarjetaBienvenida, paginaPerfil, fotoValida, limpiarFrases, type PerfilVista } from "./crm-personal.local";
 import { BASE, conUsuario, crmLayout, paginaSimple, reBase, modoValido, esEmbebido, ESTILO_CAMPO, ESTILO_BOTON, type ModoCrm } from "./crm-shell.local";
 import { LOGO_SVG } from "./crm-logo.local";
 
@@ -292,10 +293,58 @@ export function crmApp(): Hono<Vars> {
     return next();
   });
 
-  const pagina = (c: Context<Vars>, html: string) => {
-    const u = c.get("usuario");
-    return c.html(conUsuario(html, u ? { nombre: u.nombre, correo: u.correo, rol: u.rol } : null));
+  /** Foto, frases y preferencias de la persona que entró (una sola consulta). */
+  const perfilDe = async (env: Env, u: UsuarioCrm): Promise<PerfilVista> => {
+    const db = new Db(env.DB);
+    const filas = await db.all<{ key: string; v: string | null; len: number; u: number }>(
+      "SELECT key, CASE WHEN key = ? THEN '' ELSE value END AS v, length(value) AS len, updated_at AS u FROM settings WHERE key IN (?,?,?)",
+      [`crm_foto:${u.id}`, `crm_foto:${u.id}`, `crm_frases:${u.id}`, `crm_sinbienv:${u.id}`],
+    ).catch(() => []);
+    const g = (k: string) => filas.find((f) => f.key === `${k}:${u.id}`);
+    return { nombre: u.nombre || u.correo, tieneFoto: (g("crm_foto")?.len ?? 0) > 0, propias: limpiarFrases(g("crm_frases")?.v ?? ""), sinBienvenida: (g("crm_sinbienv")?.v ?? "") === "1", version: g("crm_foto")?.u ?? 0 };
   };
+  const pagina = async (c: Context<Vars>, html: string, opts: { sinBienvenida?: boolean } = {}) => {
+    const u = c.get("usuario");
+    const perfil = u ? await perfilDe(c.env, u) : null;
+    const extra = perfil ? { menu: bloqueSaludoMenu(perfil), bienvenida: opts.sinBienvenida ? "" : tarjetaBienvenida(perfil) } : undefined;
+    return c.html(conUsuario(html, u ? { nombre: u.nombre, correo: u.correo, rol: u.rol } : null, extra));
+  };
+  // Personalización: foto, frases y bienvenida de cada persona
+  app.get("/foto", async (c) => {
+    const u = c.get("usuario");
+    const v = u ? await new SettingsRepo(new Db(c.env.DB)).get(`crm_foto:${u.id}`) : null;
+    const f = v ? fotoValida(v) : null;
+    if (!f || !f.ok) return c.body(null, 404);
+    const bin = Uint8Array.from(atob(f.base64), (ch) => ch.charCodeAt(0));
+    return new Response(bin, { headers: { "Content-Type": f.mime, "Cache-Control": "private, max-age=3600" } });
+  });
+  app.get("/perfil", async (c) => {
+    const u = c.get("usuario")!;
+    const q = c.req.query("ok");
+    const aviso = q === "foto" ? "Foto guardada." : q === "frases" ? "Guardado." : q === "quitada" ? "Foto quitada." : "";
+    return pagina(c, crmLayout({ title: "Mi perfil", activa: "perfil", body: paginaPerfil(await perfilDe(c.env, u), aviso), env: c.env }), { sinBienvenida: true });
+  });
+  app.post("/perfil/foto", async (c) => {
+    const u = c.get("usuario")!;
+    const j = (await c.req.json().catch(() => ({}))) as { foto?: string };
+    const f = fotoValida(String(j.foto ?? ""));
+    if (!f.ok) return c.json({ ok: false, error: f.error }, 400);
+    await new SettingsRepo(new Db(c.env.DB)).set(`crm_foto:${u.id}`, String(j.foto));
+    return c.json({ ok: true });
+  });
+  app.post("/perfil/foto/borrar", async (c) => {
+    const u = c.get("usuario")!;
+    await new SettingsRepo(new Db(c.env.DB)).set(`crm_foto:${u.id}`, "");
+    return c.redirect(`${BASE}/perfil?ok=quitada`);
+  });
+  app.post("/perfil/frases", async (c) => {
+    const u = c.get("usuario")!;
+    const f = await c.req.parseBody();
+    const st = new SettingsRepo(new Db(c.env.DB));
+    await st.set(`crm_frases:${u.id}`, limpiarFrases(String(f["frases"] ?? "")).join("\n"));
+    await st.set(`crm_sinbienv:${u.id}`, String(f["sin_bienvenida"] ?? "") === "1" ? "1" : "");
+    return c.redirect(`${BASE}/perfil?ok=frases`);
+  });
   const xlsx = (data: Uint8Array, nombre: string) =>
     new Response(data as unknown as BodyInit, {
       headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${nombre}-${new Date().toISOString().slice(0, 10)}.xlsx"` },
