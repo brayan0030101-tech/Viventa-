@@ -40,4 +40,13 @@ describe("estilo humano de los mensajes del panel", () => {
     expect(aplicarSaludo("Hola Ana, [saludo].", ahora, zonaDeTelefono("+57 300 123 4567"))).toBe("Hola Ana, buenos días.");
     expect(aplicarSaludo("Hola Ana, [saludo].", ahora, zonaDeTelefono("+34 600 000 000"))).toBe("Hola Ana, buenas tardes.");
   });
+  it("los mensajes se escriben en presente, preguntan lo que piensan (no lo que decidieron) y cierran con una pregunta concreta", () => {
+    expect(ESTILO_HUMANO).toMatch(/TODO EN PRESENTE/);
+    expect(ESTILO_HUMANO).toMatch(/NUNCA «quería saber»/);
+    expect(ESTILO_HUMANO).toMatch(/¿qué decidiste\/decidieron\?/);
+    expect(ESTILO_HUMANO).toMatch(/lo que PIENSAN o SIENTEN, no por lo que DECIDIERON/);
+    expect(ESTILO_HUMANO).toMatch(/pareja, hijos/);
+    expect(ESTILO_HUMANO).toMatch(/¿Qué día te queda cómodo\?/);
+    expect(ESTILO_HUMANO).toMatch(/«quería saber», «quería preguntarte»/); // también en la lista de frases a evitar
+  });
 });

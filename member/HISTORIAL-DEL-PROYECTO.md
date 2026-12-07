@@ -561,3 +561,7 @@
 - Todo es por usuario (cada persona ve su foto y su nombre). Solo en la vista separada del CRM (`/crm`); dentro del panel de Forja no aparece.
 - No toca Zoho ni escribe nada fuera del CRM. Sin llamadas a IA ni a Zoho al entrar (no gasta cupo).
 - (6 dic 2026, segunda parte) Se añadieron: **resumen del día** en la bienvenida (tareas vencidas o de hoy y las de prioridad alta, videollamadas de hoy, seguimientos de la semana, racha de días, conversaciones activas; se pide al abrir la tarjeta y se recuerda 10 min; solo lee), **felicitación** cuando una oportunidad pasa a «Pre-Venta Ganada» o «Facturado» (una sola vez por oportunidad, últimos 3 días), **cumpleaños y fechas señaladas** (Nochebuena, Navidad, fin de año, año nuevo, Día de la Mujer), **color del CRM a su gusto** (6 colores, por persona) y **despedida por su nombre** al cerrar sesión. La foto de Maricela se cargó a su usuario a partir de las fotos que envió Brayan.
+
+## 7 dic 2026 — Mensajes de seguimiento en presente y con una pregunta concreta
+- Pedido de Maricela/Brayan: el mensaje decía «quería saber qué decidieron…»; debe hablar en presente.
+- `ESTILO_HUMANO` ahora exige: todo en presente («quiero saber», «cuéntame»; nunca «quería saber»), preguntar lo que piensan o sienten (no lo que decidieron: no presiona y es más fácil de contestar), incluir a quienes deciden con el cliente (pareja, hijos) e invitarlos a la videollamada, y cerrar con UNA pregunta concreta («¿Qué día te queda cómodo?») en vez de un cierre abierto. Aplica a seguimientos y reactivación.
