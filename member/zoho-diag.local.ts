@@ -528,7 +528,7 @@ export async function runZohoDiag(env: Env, now = Date.now()): Promise<void> {
       const accionPedida = (accionRaw ?? "").trim();
       const tareas = await tareasPendientes(env, hoyM(now), fetch, now);
       const cands = await candidatosPorIds(env, tareas.map((t) => t.leadId), fetch, now);
-      const t = tareas.find((x) => (cands.get(x.leadId)?.nombre ?? "").toLowerCase().includes(quien));
+      const t = tareas.find((x) => (quien === "*" ? cands.has(x.leadId) : (cands.get(x.leadId)?.nombre ?? "").toLowerCase().includes(quien)));
       if (!t) { await st.set("zoho_diag_resultado", JSON.stringify({ error: "sin tarea pendiente para ese nombre" })); return; }
       const r = await prepararBorrador(env, t.id, { forzar: true, leadId: t.leadId, ...(accionPedida ? { accion: accionPedida as never } : {}) }, now);
       await st.set("zoho_diag_resultado", JSON.stringify(r.ok ? { accion: r.borrador.accion, mensaje: r.borrador.mensaje, nota: r.borrador.nota, tarea: r.borrador.tareaSiguiente } : r));
