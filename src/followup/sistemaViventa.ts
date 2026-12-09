@@ -727,7 +727,7 @@ export async function runOfertaLlamada(env: Env, now = Date.now()): Promise<{ se
     const sinBotones = await botonesApagados(env);
     // Sin botones los días van dentro de la frase (si no, el mensaje no diría qué días hay).
     const text =
-      `¡Hola${nombre ? ` ${nombre}` : ""}! 😊 Maricela puede llamarte en una videollamada de 45 minutos para orientarte con tu caso. ` +
+      `¡Hola${nombre ? ` ${nombre}` : ""}! 😊 Maricela puede llamarte en una videollamada para orientarte con tu caso. ` +
       (sinBotones ? `Tengo espacio ${listaDeDias(dias.slice(0, 3).map((d) => d.opciones[0].startTime))}. ¿Qué día te queda mejor? (hora de España)` : `¿Qué día te queda mejor? (hora de España)`);
     try {
       // La conversación quedó pausada al pasar al equipo: se reactiva para que el bot atienda la respuesta.

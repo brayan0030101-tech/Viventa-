@@ -208,7 +208,7 @@ export async function diasParaOferta(env: Env, now: number): Promise<DiaLlamada[
 export function proponerLlamadaTool(env: Env, getConversationId: () => string | null) {
   return tool({
     description:
-      "Úsala UNA vez, justo después de guardar con captureLead los datos del cliente al terminar el guion. Dice si al cliente le toca que se le ofrezca una videollamada con Maricela (clientes calientes o tibios) y, si es así, devuelve los horarios libres reales (hora de España, llamadas de 45 min, una por hora) para ofrecérselos. Si ofrecerLlamada es false, cierra con el mensaje normal de despedida. Si el cliente dice que no puede de día, vuelve a llamarla con horario «noche».",
+      "Úsala UNA vez, justo después de guardar con captureLead los datos del cliente al terminar el guion. Dice si al cliente le toca que se le ofrezca una videollamada con Maricela (clientes calientes o tibios) y, si es así, devuelve los horarios libres reales (hora de España, una por hora; NO le digas al cliente cuánto dura la videollamada) para ofrecérselos. Si ofrecerLlamada es false, cierra con el mensaje normal de despedida. Si el cliente dice que no puede de día, vuelve a llamarla con horario «noche».",
     inputSchema: z.object({
       horario: z
         .enum(["dia", "noche"])

@@ -565,3 +565,7 @@
 ## 7 dic 2026 — Mensajes de seguimiento en presente y con una pregunta concreta
 - Pedido de Maricela/Brayan: el mensaje decía «quería saber qué decidieron…»; debe hablar en presente.
 - `ESTILO_HUMANO` ahora exige: todo en presente («quiero saber», «cuéntame»; nunca «quería saber»), preguntar lo que piensan o sienten (no lo que decidieron: no presiona y es más fácil de contestar), incluir a quienes deciden con el cliente (pareja, hijos) e invitarlos a la videollamada, y cerrar con UNA pregunta concreta («¿Qué día te queda cómodo?») en vez de un cierre abierto. Aplica a seguimientos y reactivación.
+
+## 9 dic 2026 — El bot ya no dice cuánto dura la videollamada
+- Maricela: «no hace falta que diga 45 minutos, puede parecer muy larga». Quitado «de 45 minutos» del mensaje automático de oferta de llamada (`sistemaViventa.ts`), de la imagen de horarios («Videollamada con Maricela · zona»), de la descripción de la herramienta `proponerLlamada` (de donde el modelo lo copiaba al mensaje del paso siguiente) y de dos reglas de las instrucciones (D1). Nueva regla «SIN DURACION EN LA VIDEOLLAMADA» con marcador en el guardián. Copia: `custom_instructions_respaldo_20261209_sin_duracion`. La duración real de la cita (45 min) no cambia, solo ya no se dice.
+- El texto sigue en las instrucciones solo dentro de la regla nueva que lo prohíbe.
