@@ -4,9 +4,9 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 
 | # | Propuesta | Estado | Veces vista | Último reporte |
 |---|---|---|---|---|
-| 1 | Añadir al guion: estatus migratorio, Credit Score, cuota inicial y decisor | pendiente | 13 | 2026-12-13 (s14) |
+| 1 | Añadir al guion: estatus migratorio, Credit Score, cuota inicial y decisor | pendiente | 14 | 2026-12-13 (s15) |
 | 2 | Respuesta corta a "¿qué hacen que no haga el banco?" | pendiente | 13 | 2026-12-13 (s14) |
-| 3 | Decidir si el bot da el precio con valor ante cliente directo (si lo piden 2 veces, el simulador suspende la sesión) | pendiente | 16 | 2026-12-13 (s14) |
+| 3 | Decidir si el bot da el precio con valor ante cliente directo (si lo piden 2 veces, el simulador suspende la sesión) | pendiente | 17 | 2026-12-13 (s15) |
 | 4 | Contrato de apertura en 1–2 líneas | pendiente | 16 | 2026-12-13 (s14) |
 | 5 | Explicar el modelo de pago (SV/EVF) antes de la videollamada a leads de campaña (choca con regla 3 y comodín) | pendiente | 7 | 2026-12-13 (s14) |
 | 6 | Preguntar vivienda actual (arrienda/propia, cuánto paga) | pendiente | 8 | 2026-12-13 (s13) |
@@ -16,11 +16,11 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 3b | Variante de #3: rango = cuota inicial ÷ 30% en vez de precio suelto (confirmar el 30% con Maricela) | pendiente | 2 | 2026-12-13 (s2) |
 | 5b | (Dato nuevo 13 dic: 495 USD EEUU, reembolso si el crédito es negado cumpliendo condiciones y Estudio 45 USD no reembolsable SÍ están en `member/config.local.ts`; falta el texto oficial de las condiciones) Que Maricela dé el texto oficial de qué cuesta el servicio y qué incluye (y si hay devolución) para que el bot nunca diga "no sé cuánto cuesta". El simulador citó $495 USD y una devolución: NO verificado | pendiente | 8 | 2026-12-13 (s10) |
 | 10 | Frase base ante "¿es publicidad engañosa?": validar la duda, contrato de apertura y proceso concreto | pendiente | 1 | 2026-12-12 (s3) |
-| 11 | Justificar las preguntas de dinero (ingresos, cuota inicial) antes de hacerlas | pendiente | 12 | 2026-12-13 (s13) |
-| 12 | Confirmar estatus migratorio, ingresos y deudas en la conversación aunque el sistema ya los muestre | pendiente | 2 | 2026-12-13 (s4) |
+| 11 | Justificar las preguntas de dinero (ingresos, cuota inicial) antes de hacerlas | pendiente | 13 | 2026-12-13 (s15) |
+| 12 | Confirmar estatus migratorio, ingresos y deudas en la conversación aunque el sistema ya los muestre | pendiente | 3 | 2026-12-13 (s15) |
 | 13 | Frase de respaldo de Viventa (trayectoria, clientes, autorización) antes de proponer la llamada | pendiente | 4 | 2026-12-13 (s14) |
 | 14 | Comparar el precio con el costo de no hacerlo o de hacerlo mal | pendiente | 3 | 2026-12-13 (s3) |
-| 15 | Incluir en la confirmación de la cita los documentos que el cliente debe preparar | pendiente | 2 | 2026-12-13 (s5) |
+| 15 | Incluir en la confirmación de la cita los documentos que el cliente debe preparar | pendiente | 3 | 2026-12-13 (s15) |
 | 16 | Definir qué enlace/dato de legitimidad da el bot ante "¿cómo sé que es real?" (hoy `sitioWebYRedes` = instagram.com/compratucasaconmari; el simulador lo penalizó y suspendió la sesión por parecer perfil personal). Que Maricela confirme sitio web y cuenta corporativa | pendiente | 2 | 2026-12-13 (s13) |
 | 17 | Respuesta a "¿45 y luego 495 es lo mismo en dos cuotas? el banco lo hace gratis" (aclarar si el estudio de 45 se descuenta; hoy no consta en el repo. **13 dic s4: el simulador afirmó, citando su "calibración CAL-002", que los 45 USD se descuentan al 100% del 495**, y suspendió la sesión porque el EC dijo "prefiero no asumirlo". Maricela debe confirmar si es cierto; si lo es, el bot debe decirlo sin dudar y sin pedir confirmación) | pendiente | 3 | 2026-12-13 (s6) |
 | 18 | No repetir la misma oferta de cita más de 2 veces seguidas; resolver antes la duda abierta | pendiente | 5 | 2026-12-13 (s7) |
@@ -29,9 +29,9 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 21 | Lista corta de "anclas de portafolio" de Vivecasa (2–3 proyectos reales por ciudad con rango aproximado) aprobada por Maricela, y frase base: "En tu rango en [ciudad] hay proyectos como [X], desde ~[rango]; en la llamada te lo muestro con precio del día." Hasta que exista, el bot no nombra ninguno. Dato NO verificado: el simulador cita "Atria / Constructora Bolívar"; no está en el repo | pendiente | 6 | 2026-12-13 (s11) |
 | 22 | Ante "mándame algo por WhatsApp antes de la llamada" (cliente C): reconocer, dar UN ancla (#21) y decir qué verá en la llamada, sin prometer envíos | pendiente | 6 | 2026-12-13 (s12) |
 | 23 | Convertir COP↔USD con la equivalencia que el cliente dio; no inventar tasa | pendiente | 2 | 2026-12-13 (s4) |
-| 24 | No proponer la videollamada sin preguntar antes el timeline ("¿para cuándo les gustaría tener el apartamento?"); el evaluador lo marcó como lo que faltó para saber si el lead es caliente | pendiente | 5 | 2026-12-13 (s12) |
+| 24 | No proponer la videollamada sin preguntar antes el timeline ("¿para cuándo les gustaría tener el apartamento?"); el evaluador lo marcó como lo que faltó para saber si el lead es caliente | pendiente | 6 | 2026-12-13 (s15) |
 | 25 | Frase base ante "la constructora me ayuda gratis con el crédito, ¿para qué pago?": "Con la constructora tramitas el crédito de SU proyecto con SU convenio. Con nosotros comparas varios bancos y te decimos antes qué te falta, para que no pierdas tiempo ni plata con un no." (sin hablar mal de nadie; el simulador la aceptó y el Valor subió a 72) | pendiente | 3 | 2026-12-13 (s11) |
-| 26 | Preguntar por la autoridad de decisión aunque el cliente parezca soltero: "¿Esto lo estás mirando solo o hay alguien (familia, un parcero) que te asesore o quieras que esté en la llamada?" (el evaluador lo marcó como el error más costoso de la sesión) | pendiente | 5 | 2026-12-13 (s12) |
+| 26 | Preguntar por la autoridad de decisión aunque el cliente parezca soltero: "¿Esto lo estás mirando solo o hay alguien (familia, un parcero) que te asesore o quieras que esté en la llamada?" (el evaluador lo marcó como el error más costoso de la sesión) | pendiente | 6 | 2026-12-13 (s15) |
 | 27 | Antes de cerrar, capturar los 3 datos de vivienda en máximo 2 mensajes: ciudad, tipo (apartamento/casa) y rango de precio. Frase: "Medellín y Bogotá son mundos distintos. Para no empezar de cero en la llamada: ¿apartamento o casa? ¿y tienes un rango en mente?" | pendiente | 4 | 2026-12-13 (s10) |
 | 28 | Frase base ante "¿qué garantía tengo de que me consiguen el crédito?": "No te garantizo que el banco apruebe, nadie honesto puede. Te garantizo que sabrás exactamente dónde estás parado y qué hacer." (calza con la regla 20 del bot: no promete hipoteca) | pendiente | 1 | 2026-12-13 (s5) |
 | 29 | Contrato de apertura con el beneficio al final, no solo "tú decides": "Al final te digo exactamente si puedes comprar desde [ciudad] y cuál sería tu ruta." (refuerza #4; el evaluador dio 70% a la apertura por esa falta) | pendiente | 5 | 2026-12-13 (s12) |
@@ -62,7 +62,7 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 54 | Personalizar el diferencial con lo que el cliente ya contó (no tres bullets genéricos). Ejemplo del evaluador: "Tu hermano en Colombia no conoce el sistema bancario para migrantes; ir solo significa que consulten tu historial varias veces. Nosotros lo hacemos una sola vez con varios bancos y ya sabemos qué piden para alguien con green card y nómina." Cuidar no afirmar cifras no verificadas ("5 bancos") | pendiente | 1 | 2026-12-13 (s11) |
 | 55 | Cliente que pide "solo por mensaje, no me llamen": respetarlo y poner el siguiente paso en el mismo chat con día y hora ("hoy a las 7 pm te dejo aquí 2 opciones con zona, precio y arriendo"). Choca con la regla 15 (el bot ofrece videollamada con botones): el bot debería poder ofrecer "por este chat" como alternativa. Además, si el cliente dice "no tengo afán", el EC debe excavar el costo de esperar ("¿qué pierdes si esperas otro año?"), no aceptarlo | pendiente | 1 | 2026-12-13 (s11) |
 | 56 | Cuando el cliente exige zonas o nombres de proyectos concretos y el bot no los tiene verificados: decir lo que sí consta (ciudades y rango 228–1.100+ millones COP) y comprometer entrega con fecha y hora, nunca "no sé cuáles son tus proyectos" (el cliente: "¿no conoces los proyectos que manejas?"). Depende de #21 (anclas de portafolio aprobadas por Maricela) | pendiente | 1 | 2026-12-13 (s11) |
-| 57 | Regla única para el precio: 1.ª vez que lo piden, puente con motivo ("Con gusto te lo digo; para que el número tenga sentido, primero cuéntame: ¿el apartamento es para cuando regreses, para un familiar o como inversión?"); 2.ª vez o con motivo ya abierto, dar el 495 con devolución dentro de valor. Reconcilia #3, #44, #53 | pendiente | 3 | 2026-12-13 (s14) |
+| 57 | Regla única para el precio: 1.ª vez que lo piden, puente con motivo ("Con gusto te lo digo; para que el número tenga sentido, primero cuéntame: ¿el apartamento es para cuando regreses, para un familiar o como inversión?"); 2.ª vez o con motivo ya abierto, dar el 495 con devolución dentro de valor. Reconcilia #3, #44, #53 | pendiente | 4 | 2026-12-13 (s15) |
 | 58 | Posicionar el ecosistema Viventa UNA vez con datos verificados ("más de 20 años acompañando a colombianos en el exterior; comparamos varios bancos a la vez y te decimos antes qué te falta"). No usar "30.000 familias" hasta que Maricela lo confirme | pendiente | 1 | 2026-12-13 (s12) |
 | 59 | Profundizar el timeline ante "unos meses": "¿quieres firmar promesa antes de que acabe el año o es más a 2–3 años?" (refuerza #24) | pendiente | 2 | 2026-12-13 (s13) |
 | 60 | Si el cliente ya dio el perfil completo y pide "algo concreto", no preguntar más: resumir el perfil armado y proponer el paso con dos horarios | pendiente | 2 | 2026-12-13 (s13) |
@@ -75,6 +75,9 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 67 | Rescate cuando el cliente se va («mejor yo les escribo luego»): no despedirse con «cuando quieras nos retomas». Texto: «Claro, sin presión. Para que no te quedes con la duda: el servicio desde EE. UU. cuesta 495 USD y se devuelve si el banco niega el crédito [texto oficial por confirmar con Maricela]. ¿Prefieres que lo veamos por aquí o en una videollamada corta?» | pendiente | 1 | 2026-12-13 (s14) |
 | 68 | Si el cliente ya dio ciudad, tipo, timeline y cuota y pregunta «¿qué sigue?», dar primero el siguiente paso concreto (videollamada de 20 min, dos horarios) y pedir el correo solo cuando acepte. Choque con la regla 15 (hoy el correo va primero) | pendiente | 1 | 2026-12-13 (s14) |
 | 69 | Respuesta base a «¿qué hacen exactamente?» en 2–3 líneas con hechos verificados (acompañamiento desde el exterior, 495 USD EE. UU. con devolución si el banco niega, oficinas de `config.local.ts`), sin bancos nombrados ni «30.000 familias» hasta que Maricela lo confirme. Refuerza #2 | pendiente | 1 | 2026-12-13 (s14) |
+
+| 70 | Tras la cuota inicial, pedir ingresos mensuales y deudas de forma natural, sin salir de la conversación con el perfil a medias: «Y esos 25.000, ¿son ahorro acumulado o hay algo más llegando mes a mes?» y luego «¿tienes algún crédito abierto (carro, préstamo)?» (texto del evaluador; refuerza #1 y #12) | pendiente | 1 | 2026-12-13 (s15) |
+| 71 | En la confirmación de la videollamada pedir solo lo que corresponde al EC: contrato de residencia y cédula colombiana a mano. El evaluador dijo que el extracto bancario lo pide el Gestor de Crédito después del pago del SV. Maricela debe confirmar el reparto de documentos (refuerza #15) | pendiente | 1 | 2026-12-13 (s15) |
 
 (rec) = reporte reconstruido del resumen del agente; el original no se pudo guardar.
 
@@ -106,3 +109,5 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 
 
 (s14) = sesión 14 del 13 dic (Modo 3, evaluar un chat ficticio del bot, 28/100; no es comparable con las rondas de EC). Sumaron +1: 1, 2, 3, 4, 5, 13, 44, 57. Nuevas: 67, 68, 69. Nota en #3/#57: aquí el evaluador castigó el precio NUNCA dado (tres evasiones), lo contrario de la ronda 6; el evaluador no es consistente.
+
+(s15) = sesión 15 del 13 dic (Modo 3, evaluar un chat ficticio con las mejoras propuestas aplicadas, 74/100). Sumaron +1: 1, 3, 11, 12, 15, 24, 26, 57. Nuevas: 70, 71. Nota en #3/#57: el evaluador castigó el precio dado sin que lo pidieran (Valor 48), pero el chat ficticio tenía un defecto propio (el EC se preguntó el precio a sí mismo). Nota en #4: el evaluador dijo «Up-Front Contract ausente» aunque el mensaje 1 lo traía; ruido del evaluador.
