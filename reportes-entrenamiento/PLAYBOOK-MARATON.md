@@ -16,6 +16,9 @@ parta de un nivel más alto que la anterior. Solo se usan datos confirmados; lo 
 - **Autoridad con pareja/familia:** pedir de forma concreta: "¿Tu pareja puede conectarse también? Los números les impactan a los dos."
 - **Ante desconfianza ("¿es real?"):** validar la duda, contrato de apertura, y proceso concreto.
 
+- **Reversa negativa ante cliente molesto por el precio:** "Tienes razón, debí explicarlo mejor: no pagas por ver apartamentos, sino por el acompañamiento del crédito. ¿Qué tendría que pasar para que esto sí valga la pena para ti?" (el cliente pasó a decir qué necesitaba).
+- **Cliente que exige entregables hoy:** "Hoy a las 7 pm te dejo por este chat 2 opciones con zona, precio y arriendo estimado" (día, hora, formato). Pendiente: AUTHORITY antes: "cuando dices que quieres evaluar las opciones, ¿lo decides tú solo o hay alguien más?"
+
 ## 2. Errores que ya costaron puntos (no repetir)
 1. Preguntar dinero (cuota inicial) antes de excavar el motivo, o preguntarla más de una vez.
 2. Esquivar el precio la primera vez que lo piden (el simulador lo castiga o suspende).
@@ -25,6 +28,7 @@ parta de un nivel más alto que la anterior. Solo se usan datos confirmados; lo 
 6. Dejar al cliente sin urgencia: aceptar "para cuando regrese" sin preguntar qué pierde si espera.
 7. Inventar detalles personales, proyectos o cifras. Meter dos preguntas en un mensaje.
 8. Responder "eso lo vemos en la llamada" a todo: genera desconfianza.
+9. Cerrar sin preguntar quién decide (AUTHORITY); excavar PAIN con una sola pregunta de menú; nombrar a un tercero (Maricela) sin presentarlo; dar el precio tarde y a la defensiva.
 
 ## 3. Criterios del evaluador donde más se pierde (apuntar a ellos)
 Up-Front Contract bidireccional (suele quedar 2/5) · PAIN (4/8) · Regla de Oro (confianza antes de "¿vivir o invertir?") ·
@@ -46,7 +50,9 @@ nombres de proyectos (p. ej. "Atria/Bolívar") y precios por zona · regla "cuot
 | 1 | VC | 54 | — | — | — | — | — | — | (completar con el reporte) |
 | 2 | SV | 63 | — | — | — | — | — | — | (completar con el reporte) |
 | 3 | VC | 33 | 70 | 40 | 20 | 30 | 20 | 50 | Suspendida 2 veces por esquivar precio y bancos; el 495 dado con valor (msj 9) cambió el tono del cliente |
+| 4 | VC | 57 | 75 | 48 | 48 | 70 | 80 | 51 | Sin suspensión: respondí lo verificado a la primera y cerré con día, hora y formato; faltó AUTHORITY y PAIN |
 
 ## 7. Aprendizaje por ronda (el agente añade 2–4 líneas por ronda)
 - Ronda 1–2: completar al leer sus reportes.
 - Ronda 3 (VC, 33/100, ronda 4 repite VC): (1) Ante "¿cuánto vale/cobran?" responder a la PRIMERA con el dato verificado de la sección 4 (495 USD EE. UU., estudio 45 no reembolsable, reembolso del servicio si el crédito se niega cumpliendo condiciones) dentro de una frase de valor; el "no tengo certeza" desató la suspensión. (2) "No lo sé de memoria" sin dar antes lo que SÍ consta suena a incompetencia: ante bancos, decir "varios bancos a la vez y el estudio define cuál encaja contigo" (diferencial verificado) y no prometer nombres "por escrito". (3) Si el cliente corta el motivo emocional, no abandonarlo: redirigirlo al producto ("algo propio en Bogotá que se arriende mientras ella está allá y sea tuyo cuando regreses. ¿Ese es el escenario?"). (4) No decir "el asesor" como tercero: "yo te acompaño". (5) Datos útiles de la sección 4 que no usé y debí usar: proyectos desde 228 hasta más de 1.100 millones COP en Bogotá. (6) El simulador da una lista de "6 bancos" que NO está en el repo (sección 5).
+- Ronda 4 (VC, 57/100, +24): (1) Datos verificados a la primera (rango 228–1.100+ millones, ciudades, 495 con devolución) evitaron la suspensión; el 495 dado TARDE y a la defensiva molestó al cliente: el evaluador pide dar el precio "antes de que duela". (2) Cierre 70: ante rechazo de "mañana", moverlo a "hoy" y confirmar hora, formato y contenido ("2 opciones con zona, precio y arriendo, solo por este chat"). (3) Error nuevo: AUTHORITY nunca preguntado = "error grave automático" en la próxima sesión; PAIN solo con una pregunta de menú. (4) Error nuevo: decir "Maricela te las explica" sin presentarla; fórmula: "yo sigo contigo; Maricela solo se suma para mostrarte los proyectos". (5) El simulador dio "5 bancos" (en la ronda 3 dio 6): lista no verificada.
