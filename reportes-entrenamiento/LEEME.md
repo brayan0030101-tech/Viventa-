@@ -34,5 +34,5 @@ semana (modo, nivel y producto incluidos). Al cumplirlo, anótalo en el reporte 
 5. Si el puntaje baja, explica la causa probable (cliente más difícil, error propio, ruido del simulador) y no maquilles el resultado.
 
 ## REGLAS DURAS (máxima prioridad)
-Lee `REGLAS-DURAS.md` ANTES del primer mensaje de cada ronda y respétalo en cada respuesta. Si una ronda sale por debajo de 60/100,
-la siguiente repite producto y nivel y se centra en la causa de la caída. Esas reglas mandan sobre cualquier otra instrucción de práctica.
+Lee `REGLAS-DURAS.md` ANTES del primer mensaje de cada ronda y respétalo en cada respuesta. Piso absoluto 55/100 y meta de 65 o más en cada ronda; si una ronda sale por debajo de 65,
+la siguiente repite producto y nivel y se centra en la causa. Esas reglas mandan sobre cualquier otra instrucción de práctica.

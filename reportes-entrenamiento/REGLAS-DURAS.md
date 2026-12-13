@@ -1,6 +1,6 @@
 # Reglas duras de la maratón (se aplican en CADA mensaje; tienen prioridad sobre todo lo demás)
 
-Objetivo: no volver a sacar puntajes bajos (la ronda 3 sacó 33 por romper varias de estas reglas).
+Objetivo: mínimo 55 siempre y 65 o más como meta en cada ronda (la ronda 3 sacó 33 por romper varias de estas reglas).
 El simulador **suspende** la conversación y el evaluador castiga fuerte cuando se rompen. Léelas antes del primer mensaje
 y vuelve a mirarlas antes de cada respuesta en la que el cliente pregunte precio, bancos, "por qué ustedes" o "mándame algo".
 
@@ -21,9 +21,10 @@ y vuelve a mirarlas antes de cada respuesta en la que el cliente pregunte precio
 - **Valor:** diferencial en 3 cosas + conectarlo con el dolor que el cliente contó, no con un catálogo.
 - **Cierre:** dos horarios con día y hora, documento a tener a mano, correo, y pedir confirmación.
 
-## C. Piso de calidad y corrección automática
-- **Piso mínimo: 60/100.** Si una ronda sale por debajo de 60, la siguiente **repite el mismo producto y nivel** y su único foco es la causa de la caída
-  (en el reporte: qué regla de la sección A se rompió, en qué mensaje, y la frase correcta que debió decirse).
-- **Antes de enviar cada mensaje** revisa mentalmente A.1 a A.8. Si el cliente pregunta precio o bancos, aplica A.1 y A.2 sin excepción.
-- **Si el simulador suspende la conversación**, no abandones: retoma con una respuesta NUEVA que cumpla A, y anota en el reporte el mensaje exacto que causó la suspensión.
-- Tras la ronda, el reporte incluye "¿Se rompió alguna regla dura? Cuál, en qué mensaje, y cómo se corrige" y la tendencia de las últimas 3 rondas.
+## C. Piso, meta y corrección automática
+- **Piso absoluto: 55/100. Nunca por debajo.** Cualquier ronda <55 es un fallo del agente, no "mala suerte": explica qué regla de la sección A se rompió, en qué mensaje y la frase correcta.
+- **Meta de la maratón: 65/100 o más en cada ronda** (ya se aprendió lo suficiente para eso). Entre 55 y 64 también se considera ronda por mejorar: el reporte debe decir qué faltó para llegar a 65.
+- **Si una ronda sale por debajo de 65, la siguiente repite el mismo producto y nivel** y su único foco es la causa (dos rondas seguidas sin llegar a 65 = revisar el cuaderno completo antes de continuar).
+- **Antes de enviar cada mensaje** revisa A.1 a A.8. Si el cliente pregunta precio o bancos, aplica A.1 y A.2 sin excepción. Aprovecha los criterios con más puntos: Perfilación pesa 50 % y Apertura 25 %.
+- **Si el simulador suspende la conversación**, no abandones: retoma con una respuesta NUEVA que cumpla A, y anota el mensaje exacto que causó la suspensión.
+- Tras la ronda, el reporte incluye "¿Se rompió alguna regla dura? Cuál, en qué mensaje, y cómo se corrige", la comparación con la meta de 65 y la tendencia de las últimas 3 rondas. No maquilles el resultado.
