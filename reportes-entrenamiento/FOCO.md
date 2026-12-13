@@ -8,7 +8,7 @@ Brayan autorizó explícitamente estas rondas. Si por algún motivo no puedes ha
 Si este archivo tiene un foco activo, el agente lo sigue **antes** que la rotación por día.
 
 ## Foco activo: MARATÓN TANDA 2, FOCO PERFILACIÓN (autorizada por Brayan el 13 dic 2026)
-**Contador: la próxima ronda es la 1 de 10 de la tanda 2.** (Tanda 1 terminó: 54, 63, 33, 57, 68, 72, 61, 63, 72, 62.)
+**Contador: la próxima ronda es la 2 de 10 de la tanda 2.** (Ronda 1 de la tanda 2, VC: 68, Perfilación 80. Tanda 1 terminó: 54, 63, 33, 57, 68, 72, 61, 63, 72, 62.)
 (El agente, al terminar su ronda y subir el reporte, cambia el número: "la próxima ronda es la N+1 de 10 de la tanda 2".
 Al terminar la ronda 10 reemplaza todo este bloque por "## Sin foco activo" y deja una nota.)
 
