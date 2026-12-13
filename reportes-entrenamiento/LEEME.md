@@ -36,3 +36,6 @@ semana (modo, nivel y producto incluidos). Al cumplirlo, anótalo en el reporte 
 ## REGLAS DURAS (máxima prioridad)
 Lee `REGLAS-DURAS.md` ANTES del primer mensaje de cada ronda y respétalo en cada respuesta. Piso absoluto 55/100 y meta de 65 o más en cada ronda; si una ronda sale por debajo de 65,
 la siguiente repite producto y nivel y se centra en la causa. Esas reglas mandan sobre cualquier otra instrucción de práctica.
+
+## Mejoras de calidad (máxima prioridad junto con REGLAS-DURAS.md)
+Lee `MEJORAS-CALIDAD.md` antes de practicar: apunta a Perfilación (50% del puntaje) y Valor. Reporta "Datos de perfilación cubiertos: X de 11".
