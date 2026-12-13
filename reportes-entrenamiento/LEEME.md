@@ -21,3 +21,14 @@ y las mejoras propuestas para el chatbot.
 Lee `FOCO.md`. Si tiene un "Foco activo", ese foco manda sobre la rotación por día de la
 semana (modo, nivel y producto incluidos). Al cumplirlo, anótalo en el reporte y cambia
 `FOCO.md` a "Sin foco activo". Si no hay foco activo, usa la rotación normal.
+
+## Maratón: cuaderno de aprendizaje (obligatorio en cada ronda)
+1. **Antes de practicar** lee `PLAYBOOK-MARATON.md` completo y aplica sus frases y errores a evitar.
+2. **Elige 2–3 criterios del evaluador** donde más se pierde (sección 3) y apúntales a propósito en esta ronda.
+3. **Al terminar**, actualiza `PLAYBOOK-MARATON.md`:
+   - sección 6: añade la fila de la ronda (total, 5 áreas, promedio móvil de las últimas 3 rondas, qué se aprendió);
+   - sección 7: 2–4 líneas con lo aprendido (qué frase nueva funcionó y por qué, qué error apareció);
+   - secciones 1 y 2: añade la frase nueva que funcionó o el error nuevo; quita lo que se demostró malo;
+   - sección 5: mueve a la 4 solo lo que el repo confirme.
+4. En el reporte agrega "Aprendizaje de esta ronda" (qué cambié respecto de la anterior y su efecto en cada área) y una línea de tendencia.
+5. Si el puntaje baja, explica la causa probable (cliente más difícil, error propio, ruido del simulador) y no maquilles el resultado.
