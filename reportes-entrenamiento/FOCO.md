@@ -4,7 +4,7 @@ Si este archivo tiene un foco activo, el agente lo sigue **antes** que la rotaci
 Cuando lo cumple, lo anota en el reporte y deja este archivo en "Sin foco activo".
 
 ## Foco activo: MARATÓN DE 10 RONDAS (autorizada por Brayan el 13 dic 2026)
-**Contador: la próxima ronda es la 1 de 10.**
+**Contador: la próxima ronda es la 2 de 10.** (Ronda 1 hecha el 13 dic: Avanzado VC, 54/100.)
 (El agente, al terminar su ronda y subir el reporte, cambia el número: "la próxima ronda es la N+1 de 10".
 Al terminar la ronda 10 reemplaza todo este bloque por "## Sin foco activo" y deja una nota.)
 
