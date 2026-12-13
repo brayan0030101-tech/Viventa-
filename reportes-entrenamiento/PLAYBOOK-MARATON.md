@@ -45,6 +45,8 @@ nombres de proyectos (p. ej. "Atria/Bolívar") y precios por zona · regla "cuot
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | VC | 54 | — | — | — | — | — | — | (completar con el reporte) |
 | 2 | SV | 63 | — | — | — | — | — | — | (completar con el reporte) |
+| 3 | VC | 33 | 70 | 40 | 20 | 30 | 20 | 50 | Suspendida 2 veces por esquivar precio y bancos; el 495 dado con valor (msj 9) cambió el tono del cliente |
 
 ## 7. Aprendizaje por ronda (el agente añade 2–4 líneas por ronda)
 - Ronda 1–2: completar al leer sus reportes.
+- Ronda 3 (VC, 33/100, ronda 4 repite VC): (1) Ante "¿cuánto vale/cobran?" responder a la PRIMERA con el dato verificado de la sección 4 (495 USD EE. UU., estudio 45 no reembolsable, reembolso del servicio si el crédito se niega cumpliendo condiciones) dentro de una frase de valor; el "no tengo certeza" desató la suspensión. (2) "No lo sé de memoria" sin dar antes lo que SÍ consta suena a incompetencia: ante bancos, decir "varios bancos a la vez y el estudio define cuál encaja contigo" (diferencial verificado) y no prometer nombres "por escrito". (3) Si el cliente corta el motivo emocional, no abandonarlo: redirigirlo al producto ("algo propio en Bogotá que se arriende mientras ella está allá y sea tuyo cuando regreses. ¿Ese es el escenario?"). (4) No decir "el asesor" como tercero: "yo te acompaño". (5) Datos útiles de la sección 4 que no usé y debí usar: proyectos desde 228 hasta más de 1.100 millones COP en Bogotá. (6) El simulador da una lista de "6 bancos" que NO está en el repo (sección 5).
