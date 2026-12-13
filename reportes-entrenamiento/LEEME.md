@@ -16,3 +16,8 @@ y las mejoras propuestas para el chatbot.
 - `AAAA-MM-DD.md`: un reporte por día.
 - `PROPUESTAS-PENDIENTES.md`: lista acumulada de mejoras, con su estado
   (pendiente, autorizada, aplicada, descartada) y cuántas veces se confirmó.
+
+## Instrucción para el agente de práctica (leer antes de practicar)
+Lee `FOCO.md`. Si tiene un "Foco activo", ese foco manda sobre la rotación por día de la
+semana (modo, nivel y producto incluidos). Al cumplirlo, anótalo en el reporte y cambia
+`FOCO.md` a "Sin foco activo". Si no hay foco activo, usa la rotación normal.
