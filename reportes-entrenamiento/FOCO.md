@@ -1,3 +1,8 @@
+# >>> ORDEN OBLIGATORIA PARA ESTA CORRIDA <<<
+Haz la **ronda de la maratón que indica el contador de abajo** (Modo 1 Roleplay Completo, Avanzado, chat, 15+ mensajes).
+**NO hagas Modo 3 ni sigas la rotación por día de la semana**: la maratón manda sobre la rotación aunque hoy sea domingo.
+Brayan autorizó explícitamente estas 10 rondas. Si por algún motivo no puedes hacerla, explica por qué en el reporte; no la sustituyas por otro modo.
+
 # Foco de la próxima práctica (lo cambia Brayan o quien él indique)
 
 Si este archivo tiene un foco activo, el agente lo sigue **antes** que la rotación por día.
