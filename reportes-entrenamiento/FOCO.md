@@ -8,7 +8,7 @@ Brayan autorizó explícitamente estas rondas. Si por algún motivo no puedes ha
 Si este archivo tiene un foco activo, el agente lo sigue **antes** que la rotación por día.
 
 ## Foco activo: MARATÓN TANDA 3, PISO 65 (autorizada por Brayan el 14 dic 2026)
-**Contador: la próxima ronda es la 2 de 10 de la tanda 3 (SV, Avanzado).** (Tanda 2 terminó: 68, 78, 62, 51, 57, 63, 83, 79, 78, 74. Tanda 3 hasta ahora: ronda 1 = 74.)
+**Contador: la próxima ronda es la 3 de 10 de la tanda 3 (SV, Avanzado, REPETICIÓN de la ronda 2 por haber salido bajo 65).** (Tanda 2 terminó: 68, 78, 62, 51, 57, 63, 83, 79, 78, 74. Tanda 3 hasta ahora: ronda 1 = 74, ronda 2 = 54.)
 (El agente, al terminar su ronda y subir el reporte, cambia el número: "la próxima ronda es la N+1 de 10 de la tanda 3".
 Al terminar la ronda 10 reemplaza todo este bloque por "## Sin foco activo" y deja una nota.)
 
