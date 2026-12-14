@@ -8,7 +8,7 @@ Brayan autorizó explícitamente estas rondas. Si por algún motivo no puedes ha
 Si este archivo tiene un foco activo, el agente lo sigue **antes** que la rotación por día.
 
 ## Foco activo: MARATÓN TANDA 4, PISO 70 (autorizada por Brayan el 14 dic 2026)
-**Contador: la próxima ronda es la 4 de 10 de la tanda 4.** (Ronda 1 hecha el 14 dic: VC, 71/100; ronda 2: SV, 73/100, nivel dudoso; ronda 3: VC, 76/100, Avanzado verificado, piso cumplido. La ronda 4 es SV: cierra primero el aviso de sesión inactiva, verifica que Avanzado siga marcado antes de pulsar Chat, no uses la palabra 'tentativo' al cerrar, y asegura presupuesto objetivo.) (Tanda 3 terminó: 74, 54, 76, 71, 69, 68, 63, 68, 58, 78.)
+**Contador: la próxima ronda es la 5 de 10 de la tanda 4.** (Ronda 1 hecha el 14 dic: VC, 71/100; ronda 2: SV, 73/100, nivel dudoso; ronda 3: VC, 76/100, Avanzado verificado, piso cumplido; ronda 4: SV, 68/100, Avanzado verificado, piso NO cumplido por 2 puntos. **La ronda 5 REPITE SV Avanzado** por quedar la 4 bajo 70: pregunta AUTHORITY y timeline antes del msg 10 (aprovecha el momento emocional del cliente), 'no lo tengo' máximo UNA vez, y cubre 9 de 11 datos; faltaron AUTHORITY, timeline, vivienda actual, deudas y score.) (Tanda 3 terminó: 74, 54, 76, 71, 69, 68, 63, 68, 58, 78.)
 (El agente, al terminar su ronda y subir el reporte, cambia el número: "la próxima ronda es la N+1 de 10 de la tanda 4".
 Al terminar la ronda 10 reemplaza todo este bloque por "## Sin foco activo" y deja una nota.)
 
