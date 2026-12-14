@@ -39,3 +39,6 @@ la siguiente repite producto y nivel y se centra en la causa. Esas reglas mandan
 
 ## Mejoras de calidad (máxima prioridad junto con REGLAS-DURAS.md)
 Lee `MEJORAS-CALIDAD.md` antes de practicar: apunta a Perfilación (50% del puntaje) y Valor. Reporta "Datos de perfilación cubiertos: X de 11".
+
+## MÍNIMO 65 (máxima prioridad, manda sobre pisos anteriores)
+Lee `MINIMO-65.md` antes del primer mensaje: piso 65 en cada ronda, receta fija y lista de fallos de las rondas 3 a 5 de la tanda 2.
