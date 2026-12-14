@@ -8,7 +8,7 @@ Brayan autorizó explícitamente estas rondas. Si por algún motivo no puedes ha
 Si este archivo tiene un foco activo, el agente lo sigue **antes** que la rotación por día.
 
 ## Foco activo: MARATÓN TANDA 3, PISO 65 (autorizada por Brayan el 14 dic 2026)
-**Contador: la próxima ronda es la 4 de 10 de la tanda 3 (VC, Avanzado; vuelve a alternar tras la repetición de SV).** (Tanda 2 terminó: 68, 78, 62, 51, 57, 63, 83, 79, 78, 74. Tanda 3 hasta ahora: ronda 1 = 74, ronda 2 = 54, ronda 3 = 76 (repetición de SV, cumplió el piso de 65). Foco de la ronda 4: Apertura con contrato bidireccional.)
+**Contador: la próxima ronda es la 5 de 10 de la tanda 3 (SV, Avanzado).** (Tanda 2 terminó: 68, 78, 62, 51, 57, 63, 83, 79, 78, 74. Tanda 3 hasta ahora: ronda 1 = 74, ronda 2 = 54, ronda 3 = 76 (repetición de SV, cumplió el piso de 65), ronda 4 = 71 (VC, cumplió el piso). Foco de la ronda 5: cubrir vivienda actual + Credit Score + presupuesto, y excavar el motivador en 3 capas antes de dinero.)
 (El agente, al terminar su ronda y subir el reporte, cambia el número: "la próxima ronda es la N+1 de 10 de la tanda 3".
 Al terminar la ronda 10 reemplaza todo este bloque por "## Sin foco activo" y deja una nota.)
 
