@@ -4,19 +4,19 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 
 | # | Propuesta | Estado | Veces vista | Último reporte |
 |---|---|---|---|---|
-| 1 | Añadir al guion: estatus migratorio, Credit Score, cuota inicial y decisor | pendiente | 21 | 2026-12-13 (s23) |
-| 2 | Respuesta corta a "¿qué hacen que no haga el banco?" | pendiente | 15 | 2026-12-13 (s23) |
-| 3 | Decidir si el bot da el precio con valor ante cliente directo (si lo piden 2 veces, el simulador suspende la sesión) | pendiente | 22 | 2026-12-13 (s23) |
-| 4 | Contrato de apertura en 1–2 líneas | pendiente | 19 | 2026-12-13 (s23) |
+| 1 | Añadir al guion: estatus migratorio, Credit Score, cuota inicial y decisor | pendiente | 22 | 2026-12-13 (s24) |
+| 2 | Respuesta corta a "¿qué hacen que no haga el banco?" | pendiente | 16 | 2026-12-13 (s24) |
+| 3 | Decidir si el bot da el precio con valor ante cliente directo (si lo piden 2 veces, el simulador suspende la sesión) | pendiente | 23 | 2026-12-13 (s24) |
+| 4 | Contrato de apertura en 1–2 líneas | pendiente | 20 | 2026-12-13 (s24) |
 | 5 | Explicar el modelo de pago (SV/EVF) antes de la videollamada a leads de campaña (choca con regla 3 y comodín) | pendiente | 7 | 2026-12-13 (s14) |
-| 6 | Preguntar vivienda actual (arrienda/propia, cuánto paga) | pendiente | 14 | 2026-12-13 (s23) |
+| 6 | Preguntar vivienda actual (arrienda/propia, cuánto paga) | pendiente | 15 | 2026-12-13 (s24) |
 | 7 | Preguntar "¿por qué ahora y no antes?" tras el motivo del cliente | pendiente | 5 | 2026-12-13 (s3) |
 | 8 | No prometer envío de info del proyecto sin que sea lo adecuado | pendiente | 5 | 2026-12-13 (s23) |
 | 9 | Saludo con nombre propio y mención del anuncio de origen | pendiente | 2 | 2026-12-13 (s2) |
 | 3b | Variante de #3: rango = cuota inicial ÷ 30% en vez de precio suelto (confirmar el 30% con Maricela) | pendiente | 2 | 2026-12-13 (s2) |
-| 5b | (Dato nuevo 13 dic: 495 USD EEUU, reembolso si el crédito es negado cumpliendo condiciones y Estudio 45 USD no reembolsable SÍ están en `member/config.local.ts`; falta el texto oficial de las condiciones) Que Maricela dé el texto oficial de qué cuesta el servicio y qué incluye (y si hay devolución) para que el bot nunca diga "no sé cuánto cuesta". El simulador citó $495 USD y una devolución: NO verificado | pendiente | 10 | 2026-12-13 (s23) |
+| 5b | (Dato nuevo 13 dic: 495 USD EEUU, reembolso si el crédito es negado cumpliendo condiciones y Estudio 45 USD no reembolsable SÍ están en `member/config.local.ts`; falta el texto oficial de las condiciones) Que Maricela dé el texto oficial de qué cuesta el servicio y qué incluye (y si hay devolución) para que el bot nunca diga "no sé cuánto cuesta". El simulador citó $495 USD y una devolución: NO verificado | pendiente | 11 | 2026-12-13 (s24) |
 | 10 | Frase base ante "¿es publicidad engañosa?": validar la duda, contrato de apertura y proceso concreto | pendiente | 1 | 2026-12-12 (s3) |
-| 11 | Justificar las preguntas de dinero (ingresos, cuota inicial) antes de hacerlas | pendiente | 18 | 2026-12-13 (s23) |
+| 11 | Justificar las preguntas de dinero (ingresos, cuota inicial) antes de hacerlas | pendiente | 19 | 2026-12-13 (s24) |
 | 12 | Confirmar estatus migratorio, ingresos y deudas en la conversación aunque el sistema ya los muestre | pendiente | 3 | 2026-12-13 (s15) |
 | 13 | Frase de respaldo de Viventa (trayectoria, clientes, autorización) antes de proponer la llamada | pendiente | 5 | 2026-12-13 (s20) |
 | 14 | Comparar el precio con el costo de no hacerlo o de hacerlo mal | pendiente | 3 | 2026-12-13 (s3) |
@@ -66,7 +66,7 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 58 | Posicionar el ecosistema Viventa UNA vez con datos verificados ("más de 20 años acompañando a colombianos en el exterior; comparamos varios bancos a la vez y te decimos antes qué te falta"). No usar "30.000 familias" hasta que Maricela lo confirme | pendiente | 1 | 2026-12-13 (s12) |
 | 59 | Profundizar el timeline ante "unos meses": "¿quieres firmar promesa antes de que acabe el año o es más a 2–3 años?" (refuerza #24) | pendiente | 2 | 2026-12-13 (s13) |
 | 60 | Si el cliente ya dio el perfil completo y pide "algo concreto", no preguntar más: resumir el perfil armado y proponer el paso con dos horarios | pendiente | 3 | 2026-12-13 (s16) |
-| 61 | Ante "¿cómo funciona la devolución?" dar solo lo verificado; Maricela debe entregar el texto oficial de las condiciones; el bot no promete "las revisamos antes de pagar" (refuerza #5b) | pendiente | 4 | 2026-12-13 (s23) |
+| 61 | Ante "¿cómo funciona la devolución?" dar solo lo verificado; Maricela debe entregar el texto oficial de las condiciones; el bot no promete "las revisamos antes de pagar" (refuerza #5b) | pendiente | 5 | 2026-12-13 (s24) |
 | 62 | Ante "la videollamada es presión": reversa negativa y "un no tuyo es una respuesta válida" (refuerza #39) | pendiente | 3 | 2026-12-13 (s16) |
 | 63 | Ante "¿la llamada es gratis o ahí me cobran los 495?": hoy el repo no dice qué es gratis y qué se cobra. Que Maricela confirme por escrito: "La videollamada es orientación sin costo; el estudio de viabilidad (45 USD, no reembolsable) y el servicio (495 USD EE. UU., con devolución) solo si tú decides". En la ronda 6 dije "sin costo" por mi cuenta (NO verificado) y el cliente aceptó la cita | pendiente | 2 | 2026-12-13 (s19) |
 | 64 | "Bloqueo lateral de presupuesto": si el cliente rechaza decir la cuota inicial, no retroceder del todo; entrar por otra puerta de baja fricción: "No necesito el número exacto: ¿ya tienes algo guardado para esto o todavía estás viendo si tiene sentido antes de ahorrar?" (texto del evaluador). Sin presupuesto no hay Discovery completo | pendiente | 3 | 2026-12-13 (s17) |
@@ -106,10 +106,13 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 97 | Decisor escéptico (esposo/pareja/familia): recomendar invitarlo a la llamada, validar su cautela y preguntar qué le preocupa ("Yo lo invitaría desde el jueves: los números les afectan a los dos… ¿Qué es lo que más le preocupa a él?"). Refuerza #7, #26 | pendiente | 1 | 2026-12-13 (s21) |
 | 98 | Que Maricela decida si el bot puede decir "si el banco la aprueba directo, no me necesita" ante "¿por qué no voy directo al banco?" (honestidad, no promesa). Refuerza #2 | pendiente | 1 | 2026-12-13 (s21) |
 | 99 | Desaconsejar la frase "si no califica, no pierde más" para el Estudio de 45 USD (es no reembolsable): decir "el estudio de 45 USD no se reembolsa, pero le dice antes si vale la pena pagar los 495". La sugirió el evaluador del simulador. Refuerza #87 | pendiente | 1 | 2026-12-13 (s21) |
-| 106 | Texto oficial de las condiciones de devolución del Servicio Viventa en 3 frases en la configuración del bot (qué debe cumplir el cliente, qué pasa con el dinero, si el Estudio de 45 USD cuenta). Borrador SIN VERIFICAR del simulador: proceso completo con documentos, expediente completo recibido por el banco, negación por perfil financiero y no por documentos no entregados | pendiente | 1 | 2026-12-13 (s23) |
-| 107 | Regla "dato rechazado = no se vuelve a pedir": si el cliente no quiere dar datos de dinero por chat, el bot no pregunta cuota, ingresos ni score en esa conversación; resume lo que sabe y propone la llamada | pendiente | 1 | 2026-12-13 (s23) |
-| 108 | Ante una objeción directa ("¿cómo así que no sabe X?") responder primero con lo que sí consta y no terminar con otra pregunta de perfilación | pendiente | 1 | 2026-12-13 (s23) |
+| 106 | Texto oficial de las condiciones de devolución del Servicio Viventa en 3 frases en la configuración del bot (qué debe cumplir el cliente, qué pasa con el dinero, si el Estudio de 45 USD cuenta). Borrador SIN VERIFICAR del simulador: proceso completo con documentos, expediente completo recibido por el banco, negación por perfil financiero y no por documentos no entregados | pendiente | 2 | 2026-12-13 (s24) |
+| 107 | Regla "dato rechazado = no se vuelve a pedir": si el cliente no quiere dar datos de dinero por chat, el bot no pregunta cuota, ingresos ni score en esa conversación; resume lo que sabe y propone la llamada | pendiente | 2 | 2026-12-13 (s24) |
+| 108 | Ante una objeción directa ("¿cómo así que no sabe X?") responder primero con lo que sí consta y no terminar con otra pregunta de perfilación | pendiente | 2 | 2026-12-13 (s24) |
 | 109 | Dos preguntas de motivo emocional antes de explicar el proceso; si abren con "¿cuánto cuesta?", dar el 495 con devolución en una frase y volver al motivo en el mismo mensaje (choque parcial con REGLAS-DURAS A.1, se cumplen ambas) | pendiente | 1 | 2026-12-13 (s23) |
+| 110 | Respuesta base ante "¿ese dato queda guardado? ¿con quién lo comparten?": decir con honestidad lo que consta y NO improvisar la política de datos. Hace falta el texto oficial de Viventa sobre manejo de datos (quién los ve, si se comparten con bancos, si habrá llamadas de varios bancos) en 2 frases | pendiente | 1 | 2026-12-13 (s24) |
+| 111 | Respuesta orientativa verificada a "¿cuánto me presta un banco con X de inicial?": cómo se calcula en una frase (depende de ingreso e historial) y qué porcentaje de financiación o relación cuota-ingreso usan los bancos (porcentaje SIN VERIFICAR: Maricela debe confirmarlo, ver #3b). Sin ese dato el EC queda sin número y el cliente lo lee como evasiva | pendiente | 1 | 2026-12-13 (s24) |
+| 112 | Agenda honesta de la videollamada, lista para pegar: "20 minutos para tres cosas: ver si su perfil califica, explicarle el proceso completo y presentarle el servicio con su costo; usted decide al final". Prohibido prometer "sin cobro ese día" (no consta y el evaluador lo castigó). Confirmar con Maricela si en la llamada se presenta el precio | pendiente | 1 | 2026-12-13 (s24) |
 
 (rec) = reporte reconstruido del resumen del agente; el original no se pudo guardar.
 
@@ -159,3 +162,5 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 (s22) = sesión 22 del 13 dic (maratón tanda 2, ronda 3 de 10, Avanzado VC, 62/100). Sumaron +1: 1, 3, 6, 20, 26, 57, 79, 83. Nuevas: 100, 101, 102, 103, 104, 105 (descritas en el reporte `2026-12-13.md`, sesión 22; estado: pendiente). #100: lista verificada de constructoras aliadas y respuesta a "¿trabajan con X?" (el simulador afirma que Amarilo NO es aliada y que Bolívar, Prodesa y Bienes y Bienes sí; sin verificar en el repo). #101/#102: con cliente que ya tiene crédito en gestión no re-perfilar crédito ni dar cifras de préstamo (suspensión 2). #105: aclarar si el bot debe nombrar a Maricela (el evaluador dice que no existe en el proceso). Nota en #3/#57: el cliente no pidió el precio; no se puso a prueba.
 
 (s23) = sesión 23 del 13 dic (maratón tanda 2, ronda 4 de 10, Avanzado SV, 51/100, por debajo del piso de 55). Sumaron +1: 1, 2, 3, 4, 5b, 6, 8, 11, 61, 74, 76, 84. Nuevas: 106, 107, 108, 109. Nota en #3/#57: el 495 con devolución se dio a la primera ante "¿tiene costo?" y no hubo suspensión por eso. Nota en #5b/#61: la suspensión llegó al preguntar las condiciones de devolución, que el repo no tiene; mi frase "las condiciones las tienen que ver por escrito antes de pagar" NO consta (error mío). Nota en #11: la clienta rechazó dar cuota e ingresos por chat; insistir causó la suspensión.
+
+(s24) = sesión 24 del 13 dic (maratón tanda 2, ronda 5 de 10, Avanzado SV, 57/100). Sumaron +1: 1, 2, 3, 4, 5b, 6, 11, 61, 106, 107, 108. Nuevas: 110, 111, 112 (descritas en el reporte `2026-12-13.md`, sesión 24; estado: pendiente). Nota en #106: el entrenador del simulador afirmó que "el cliente firma un contrato antes de pagar y ahí constan las condiciones": NO consta en el repo, sin verificar.
