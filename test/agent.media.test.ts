@@ -195,6 +195,29 @@ describe("SupportAgent.ingest — media (Task 6.3)", () => {
     );
   });
 
+  it("reintenta la transcripción una vez: un fallo puntual de la descarga no deja al cliente sin respuesta", async () => {
+    const { agent } = makeAgent({ aiText: "hola, soy yo" });
+    stubConversations();
+    (globalThis.fetch as any).mockRejectedValueOnce(new Error("proxy lento")); // 1.er intento falla, el 2.º baja bien
+
+    await agent.ingest({ channel: "telegram", channelUserId: "u1", audioUrl: "https://example.com/voice.ogg" });
+
+    expect(agent.state.pendingMessages[0].text).toBe("hola, soy yo");
+  });
+
+  it("si la transcripción falla del todo deja un hallazgo en Auditoría (nunca en silencio)", async () => {
+    const { agent } = makeAgent();
+    stubConversations();
+    (globalThis.fetch as any).mockRejectedValue(new Error("caído"));
+    const hall = await import("../src/followup/auditor");
+    const spy = vi.spyOn(hall, "registrarHallazgo").mockResolvedValue(true);
+
+    await agent.ingest({ channel: "telegram", channelUserId: "u1", audioUrl: "https://example.com/voice.ogg" });
+
+    expect(agent.state.pendingMessages[0].text).toBe("(no pude entender el audio)");
+    expect(spy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tipo: "mensaje_ilegible", convId: "telegram:u1", detalle: expect.stringContaining("no se pudo transcribir") }));
+  });
+
   it("free tier: strips the image and informs the bot it's unsupported", async () => {
     const { agent } = makeAgent({ tier: "free" });
     stubConversations();

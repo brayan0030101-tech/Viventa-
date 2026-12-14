@@ -25,6 +25,7 @@ export const MARCADORES: Array<{ clave: string; texto: string }> = [
   { clave: "atender", texto: "ATENDER LO QUE EL CLIENTE PIDE" },
   { clave: "primera_persona", texto: "NOTAS Y TAREAS EN PRIMERA PERSONA" },
   { clave: "sin_duracion", texto: "SIN DURACION EN LA VIDEOLLAMADA" },
+  { clave: "audios", texto: "AUDIOS QUE NO SE PUDIERON ESCUCHAR" },
 ];
 
 export async function asegurarTablaInstrucciones(db: Db): Promise<void> {

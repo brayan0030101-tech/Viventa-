@@ -443,13 +443,40 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
         durationS: payload.audioDurationS,
       });
       if (audioId) mediaIds.push(audioId);
+      // Dos intentos: un fallo puntual (la descarga por el proxy firmado, Workers AI) no debe dejar al cliente sin respuesta.
+      let motivoFallo = "";
       try {
         const { transcribeAudio } = await import("./media/transcribe");
-        const result = await transcribeAudio(payload.audioUrl, this.env);
-        processedText = result.text || "(audio sin transcripción)";
+        let result: { text: string } | null = null;
+        for (let intento = 1; intento <= 2 && !result; intento++) {
+          try {
+            result = await transcribeAudio(payload.audioUrl, this.env);
+          } catch (e) {
+            if (intento >= 2) throw e;
+            console.warn("[ingest] transcripción falló, reintentando:", e instanceof Error ? e.message : e);
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        }
+        processedText = result?.text || "(audio sin transcripción)";
+        if (!result?.text) motivoFallo = "la transcripción salió vacía";
       } catch (e) {
         console.error("[ingest] transcription failed:", e);
         processedText = "(no pude entender el audio)";
+        motivoFallo = e instanceof Error ? e.message.slice(0, 120) : "error técnico";
+      }
+      if (motivoFallo) {
+        // Nunca en silencio: queda un hallazgo en «Auditoría» para que alguien escuche el audio y le conteste al cliente.
+        try {
+          const { registrarHallazgo } = await import("./followup/auditor");
+          await registrarHallazgo(this.env, {
+            tipo: "mensaje_ilegible",
+            convId: `${payload.channel}:${payload.channelUserId}`,
+            clave: `audio:${Date.now()}`,
+            detalle: `Un audio del cliente no se pudo transcribir (${motivoFallo}). Escúchalo en WhatsApp y respóndele.`,
+          });
+        } catch {
+          /* el aviso nunca tumba el mensaje */
+        }
       }
       if (audioId) processedText = `${processedText}\n${mediaMarker(audioId)}`;
     }
