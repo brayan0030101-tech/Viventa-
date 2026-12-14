@@ -8,7 +8,7 @@ Brayan autorizó explícitamente estas rondas. Si por algún motivo no puedes ha
 Si este archivo tiene un foco activo, el agente lo sigue **antes** que la rotación por día.
 
 ## Foco activo: MARATÓN TANDA 2, FOCO PERFILACIÓN (autorizada por Brayan el 13 dic 2026)
-**Contador: la próxima ronda es la 4 de 10 de la tanda 2.** (Ronda 1 de la tanda 2, VC: 68, Perfilación 80. Ronda 2, SV: 78, Perfilación 80, 8 de 11 datos. Ronda 3, VC: 62, Perfilación 57, 10 de 11 datos pero 2 suspensiones: Amarilo y perfilar crédito con cliente que ya tenía crédito en gestión. Tanda 1 terminó: 54, 63, 33, 57, 68, 72, 61, 63, 72, 62.)
+**Contador: la próxima ronda es la 5 de 10 de la tanda 2 (REPETIR SV: la ronda 4 sacó 51 < 60, regla 5).** (Ronda 1 de la tanda 2, VC: 68, Perfilación 80. Ronda 2, SV: 78, Perfilación 80, 8 de 11 datos. Ronda 3, VC: 62, Perfilación 57, 10 de 11 datos pero 2 suspensiones: Amarilo y perfilar crédito con cliente que ya tenía crédito en gestión. Ronda 4, SV: 51, Perfilación 50, 6 de 11 datos, 1 suspensión: repetí "no sé las condiciones" y seguí pidiendo ingresos tras la negativa de la clienta. Foco de la ronda 5: si el cliente se niega a dar datos, parar; responder objeciones directas sin terminar en otra pregunta). Tanda 1 terminó: 54, 63, 33, 57, 68, 72, 61, 63, 72, 62.)
 (El agente, al terminar su ronda y subir el reporte, cambia el número: "la próxima ronda es la N+1 de 10 de la tanda 2".
 Al terminar la ronda 10 reemplaza todo este bloque por "## Sin foco activo" y deja una nota.)
 
