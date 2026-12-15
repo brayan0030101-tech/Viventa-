@@ -308,3 +308,9 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 208 | **El Estudio de 45 USD como primer paso lógico, no como consuelo** (sin decir que se descuenta: no consta) | Evaluador: "suena a plan B de consolación" | pendiente | 1 | 2026-12-15 (M1) |
 
 (M1) = sesión manual 1 de 5 del 15 dic 2026 (SV Avanzado, EC como Maricela, 68/100, piso de 70 NO cumplido). Nuevas: 206 a 208. Ninguna propuesta cambió de estado.
+
+| 209 | **Texto oficial de cómo se combinan el Estudio (45 USD) y el Servicio (495 USD)** (¿se descuenta?). Que Maricela lo confirme y se escriba en `member/config.local.ts` y el guion. Mientras no conste, NO se afirma | Dos suspensiones y el "error más costoso" del simulador (15 dic) | pendiente | 1 | 2026-12-15 (M2) |
+| 210 | **Ante "mándame todo por escrito":** resumen de 3 puntos en el mismo chat y preguntar solo "¿lo dejo aquí o por correo?", sin repetir la videollamada en ese mensaje | Suspensión 2 de M2 (refuerza #22, #165) | pendiente | 1 | 2026-12-15 (M2) |
+| 211 | **Cliente ya engañado por otra empresa:** responder "¿qué hacen diferente?" con oficinas en Miami, Nueva York, Nueva Jersey y Madrid y más de 20 años, y preguntar qué le prometieron y no cumplieron | La clienta dijo "eso sí me dice algo" | pendiente | 1 | 2026-12-15 (M2) |
+
+(M2) = sesión manual 2 de 5 del 15 dic 2026 (SV Avanzado, 47/100, piso NO cumplido, 2 suspensiones). Sumaron +1: 3, 17, 26, 140, 175, 178, 206. Nuevas: 209 a 211. Ninguna propuesta cambió de estado.
