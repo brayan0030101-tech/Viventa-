@@ -328,3 +328,9 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 214 | **No prometer datos que no se tienen** ("te lo mando aparte"): decir lo que consta (la página) y nada más | M3 msg 9 | pendiente | 1 | 2026-12-15 (M3) |
 
 (M3) = sesión manual 3 de 5 del 15 dic 2026 (SV Avanzado, 57/100, piso NO cumplido). Nuevas: 212 a 214. Sumaron +1: 1, 24, 57, 175, 190, 206. Ninguna propuesta cambió de estado.
+
+| 215 | **Recuperar la pregunta ignorada en el mensaje siguiente** (vivienda actual, timeline) con ancla: "Eso cambia lo que te muestro el jueves" | Timeline y vivienda en cero en 4 rondas | pendiente | 1 | 2026-12-15 (M4) |
+| 216 | **Pedir números de a uno, sin anunciar cuántos** (no "tres preguntas") | Me contradije dos veces (M4) | pendiente | 1 | 2026-12-15 (M4) |
+| 217 | **Competidor que "responde en 5 minutos":** no opinar de él; diferenciador verificable (ingresos en dólares y tres bancos) | La cita se aceptó (M4) | pendiente | 1 | 2026-12-15 (M4) |
+
+(M4) = sesión manual 4 de 5 del 15 dic 2026 (VC Avanzado, 68/100, piso de 70 NO cumplido por 2). Nuevas: 215 a 217. Sumaron +1: 1, 24, 26, 57, 175, 190, 206, 213. Ninguna propuesta cambió de estado.
