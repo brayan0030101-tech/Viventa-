@@ -174,7 +174,7 @@ function isYCloudMediaLink(src: string | null | undefined): src is string {
  * descarga (era la causa de los audios "(no pude entender el audio)"). La firma
  * del proxy cubre también el `src`, así que nadie puede cambiarlo.
  */
-async function signedMediaUrl(mediaId: string, env: Env, origin: string, link?: string | null): Promise<string | null> {
+export async function signedMediaUrl(mediaId: string, env: Env, origin: string, link?: string | null): Promise<string | null> {
   const secret = env.YCLOUD_WEBHOOK_SECRET || env.YCLOUD_API_KEY || "";
   const base = (origin || env.DASHBOARD_BASE_URL || "").replace(/\/$/, "");
   if (!secret || !base) return null;
@@ -351,20 +351,34 @@ export async function ycloudOwnerTakeover(body: YCloudWebhookBody, env: Env, ori
     }
   }
 
-  const audioId = body.whatsappMessage?.audio?.id;
-  if (audioId) {
+  // Nota de voz del equipo desde la app: se transcribe para que se vea (y el bot la lea) en el hilo. El audio puede traer `id`, solo `link`, o nada:
+  // se usa lo que haya; si no se puede ahora, el cron de sincronización la pide por su wamid y lo reintenta (antes se perdía en silencio).
+  const audio = body.whatsappMessage?.audio;
+  const wamidEcho = body.whatsappMessage?.wamid;
+  if (body.whatsappMessage?.type === "audio" || audio) {
+    let guardado = false;
     try {
-      const audioUrl = await signedMediaUrl(audioId, env, origin, body.whatsappMessage?.audio?.link);
+      const audioId = audio?.id ?? (audio?.link ? /\/download\/([^/?]+)/.exec(audio.link)?.[1] : undefined) ?? wamidEcho;
+      const audioUrl = audioId && audio?.link ? await signedMediaUrl(audioId, env, origin, audio.link) : null;
       if (audioUrl) {
         const { transcribeAudio } = await import("../media/transcribe");
         const result = await transcribeAudio(audioUrl, env);
         if (result.text?.trim()) {
           const { MessagesRepo } = await import("../db/messages");
-          await new MessagesRepo(new Db(env.DB)).append(conv.id, "owner", result.text.trim());
+          await new MessagesRepo(new Db(env.DB)).append(conv.id, "owner", `🎤 ${result.text.trim()}`);
+          guardado = true;
         }
       }
     } catch (e) {
       console.warn("[ycloud coexistence] no se pudo transcribir/guardar el audio del dueño:", e);
+    }
+    if (!guardado && wamidEcho) {
+      try {
+        const { anotarEcho } = await import("../followup/sincronizarApp");
+        await anotarEcho(env, wamidEcho, conv.id);
+      } catch (e) {
+        console.warn("[ycloud coexistence] no se pudo anotar el audio del dueño:", e);
+      }
     }
   }
 

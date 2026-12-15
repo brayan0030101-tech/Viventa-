@@ -199,13 +199,25 @@ export async function runYcloudDiag(env: Env): Promise<void> {
     } else if (pedido.startsWith("msgs:")) {
       // Mensajes recientes de YCloud hacia un número (solo metadatos: tipo, estado, hora, campos extra; nunca el texto).
       const num = pedido.slice(5).replace(/\D/g, "");
-      const r = await ycloud(env, `/whatsapp/messages?limit=15&page=1&filter.to=%2B${num}`);
+      const r0 = await ycloud(env, `/whatsapp/messages?limit=100&page=1`);
+      const r = { status: r0.status, json: { items: (r0.json?.items ?? []).filter((x: any) => String(x.to ?? '').replace(/\D/g, '').endsWith(num) || String(x.from ?? '').replace(/\D/g, '').endsWith(num)) } as any };
       out = {
         status: r.status,
         claves: Object.keys(r.json?.items?.[0] ?? {}),
-        items: (r.json?.items ?? []).map((x: any) => ({ tipo: x.type, estado: x.status, creado: x.createTime, enviado: x.sendTime, entregado: x.deliverTime, leido: x.readTime, origen: x.bizType ?? x.source ?? x.channel, conTexto: typeof x.text === "string" ? x.text.length : x.text?.body ? String(x.text.body).length : 0, error: x.errorCode ?? x.whatsappApiError?.code })),
-        error: r.status >= 400 ? r.json : undefined,
+        items: (r.json?.items ?? []).map((x: any) => ({ tipo: x.type, estado: x.status, creado: x.createTime, enviado: x.sendTime, entregado: x.deliverTime, leido: x.readTime, origen: x.bizType ?? x.source ?? x.channel, conTexto: typeof x.text === "string" ? x.text.length : x.text?.body ? String(x.text.body).length : 0, error: x.errorCode ?? x.whatsappApiError?.code, wamid: x.wamid ? String(x.wamid).slice(-10) : undefined, audioCampos: x.audio ? Object.keys(x.audio) : undefined, audioConId: x.audio ? !!x.audio.id : undefined, audioConLink: x.audio ? !!x.audio.link : undefined, audioMime: x.audio?.mime_type ?? x.audio?.mimeType })),
+        error: r.status >= 400 ? r0.json : undefined,
       };
+    } else if (pedido.startsWith("get:")) {
+      // Solo lectura: una consulta GET cualquiera a YCloud (solo rutas «/whatsapp/…»); devuelve estado, claves y un recorte SIN enlaces ni textos.
+      const rutas = pedido.slice(4).split("|").map((x) => x.trim()).filter(Boolean).slice(0, 6);
+      const quita = (o: any, d = 0): any => (o && typeof o === "object" ? (Array.isArray(o) ? o.slice(0, 3).map((x) => quita(x, d + 1)) : Object.fromEntries(Object.entries(o).slice(0, 25).map(([k, v]) => [k, /link|url|body|text|payload|sig/i.test(k) ? "(oculto)" : d > 3 ? typeof v : quita(v, d + 1)]))) : typeof o === "string" ? o.slice(0, 40) : o);
+      const res: Record<string, unknown> = {};
+      for (const ruta of rutas) {
+        if (!ruta.startsWith("/whatsapp/")) { res[ruta] = "la ruta debe empezar por /whatsapp/"; continue; }
+        const r = await ycloud(env, ruta);
+        res[ruta.slice(0, 70)] = { status: r.status, claves: Object.keys(r.json ?? {}), recorte: quita(r.json) };
+      }
+      out = res;
     } else if (pedido.startsWith("reenviar:")) {
       // Reenvía la última respuesta del bot (ya guardada en el hilo) a clientes cuyo envío falló por saldo de YCloud agotado.
       const { pickAdapter } = await import("../src/replies/sender");

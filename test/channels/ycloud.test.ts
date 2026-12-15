@@ -173,8 +173,21 @@ describe("ycloudOwnerTakeover (coexistencia)", () => {
     expect(appendMock).toHaveBeenCalledWith(
       "ycloud:5218145803756",
       "owner",
-      "Hola, te confirmo que sí tenemos ese proyecto",
+      "🎤 Hola, te confirmo que sí tenemos ese proyecto",
     );
+  });
+
+  it("echo de AUDIO con solo el enlace (sin id) también se transcribe", async () => {
+    appendMock.mockClear();
+    transcribeAudio.mockClear();
+    const audioEcho = {
+      id: "evt_e3",
+      type: "whatsapp.smb.message.echoes",
+      whatsappMessage: { wamid: "wamid.z", status: "sent", from: "+528100000000", to: "+52 81 4580 3756", type: "audio", audio: { link: "https://api.ycloud.com/v2/whatsapp/media/download/12345?sig=a&payload=b" } },
+    };
+    await ycloudOwnerTakeover(audioEcho as any, env, ORIGIN);
+    expect(transcribeAudio).toHaveBeenCalledTimes(1);
+    expect(appendMock).toHaveBeenCalledWith("ycloud:5218145803756", "owner", "🎤 Hola, te confirmo que sí tenemos ese proyecto");
   });
 
   it("echo de TEXTO → pausa pero NO intenta guardar texto (YCloud no lo manda)", async () => {
