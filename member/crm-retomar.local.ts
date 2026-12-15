@@ -36,16 +36,18 @@ export async function estadoPlantilla(env: Env, nombre: string, f: FetchFn = fet
   }
 }
 
-/** Mensajes que YCloud registró hacia ese número DESPUÉS del último mensaje del cliente (sin contar los fallidos). */
-async function salientesDespues(env: Env, tel: string, desde: number, f: FetchFn): Promise<number | null> {
-  try {
-    const r = await f(`https://api.ycloud.com/v2/whatsapp/messages?limit=30&page=1&filter.to=%2B${tel.replace(/\D/g, "")}`, { headers: { "X-API-Key": env.YCLOUD_API_KEY ?? "" } });
-    if (!r.ok) return null;
-    const items = ((await r.json()) as { items?: Array<{ status?: string; createTime?: string }> }).items ?? [];
-    return items.filter((m) => m.status !== "failed" && Date.parse(m.createTime ?? "") > desde).length;
-  } catch {
-    return null;
-  }
+/**
+ * ¿Alguien del equipo ya le contestó desde la app de WhatsApp Business después del último mensaje del cliente? Se mira lo guardado en el panel
+ * (`owner`, que `sincronizarApp` trae de YCloud) y los avisos de la app que aún esperan sincronizarse. Antes se contaban los mensajes de la LISTA de
+ * YCloud, que dejó de aceptarse (405, 15 dic 2026) y esta protección quedó apagada.
+ */
+async function atendidoDesdeLaApp(db: Db, convId: string, desde: number): Promise<boolean> {
+  const dueno = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND role = 'owner' AND created_at > ?", [convId, desde]);
+  if ((dueno?.n ?? 0) > 0) return true;
+  const pend = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'ycloud_echo_pendientes'");
+  if (!pend?.n) return false;
+  const e = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM ycloud_echo_pendientes WHERE conv_id = ?", [convId]);
+  return (e?.n ?? 0) > 0;
 }
 
 export async function runRetomarMasivo(env: Env, now = Date.now(), f: FetchFn = fetch): Promise<{ sent: number; omitidos: number; fallos: number }> {
@@ -113,10 +115,8 @@ export async function runRetomarMasivo(env: Env, now = Date.now(), f: FetchFn = 
       out.omitidos++;
       continue;
     }
-    // ¿Alguien del equipo ya le contestó desde la app de WhatsApp Business? YCloud registra más mensajes que los del bot que tenemos guardados.
-    const enYCloud = await salientesDespues(env, c.channel_user_id, c.ult_cli, f);
-    const guardados = (await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND role IN ('assistant', 'owner') AND created_at > ?", [c.id, c.ult_cli]))?.n ?? 0;
-    if (enYCloud != null && enYCloud > guardados) {
+    // ¿Alguien del equipo ya le contestó desde la app de WhatsApp Business?
+    if (await atendidoDesdeLaApp(db, c.id, c.ult_cli)) {
       await marca(c.id, "ya-atendido-desde-la-app");
       out.omitidos++;
       continue;

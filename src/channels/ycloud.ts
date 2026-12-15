@@ -495,6 +495,9 @@ export const ycloudAdapter: ChannelAdapter = {
       if (!res.ok) {
         await alertarFalloEnvio(env, reply.channelUserId, `${res.status} ${(await res.clone().text().catch(() => "")).slice(0, 160)}`);
         await reportSendFailure("ycloud sendReply", res, opts);
+      } else {
+        // Se anota el id para que el vigilante compruebe después si WhatsApp lo entregó (y se registren las cotizaciones de ViveHome).
+        await (await import("../followup/enviosYCloud")).registrarEnvio(env, res, reply.channelUserId, reply.chunks[i]);
       }
     }
     // Galería: cada archivo va como mensaje propio DESPUÉS del texto (YCloud
@@ -514,6 +517,7 @@ export const ycloudAdapter: ChannelAdapter = {
         body: JSON.stringify(payload),
       });
       if (!res.ok) await reportSendFailure("ycloud media send", res, opts);
+      else await (await import("../followup/enviosYCloud")).registrarEnvio(env, res, reply.channelUserId, "", m.kind);
     }
   },
 };
@@ -555,4 +559,5 @@ export async function sendYCloudTemplate(
     const errBody = await res.text().catch(() => "");
     throw new Error(`ycloud template ${res.status}: ${errBody}`);
   }
+  await (await import("../followup/enviosYCloud")).registrarEnvio(env, res, to, "", "template");
 }

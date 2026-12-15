@@ -46,14 +46,11 @@ export async function guardarCotizaciones(env: Env, items: MsgSaliente[]): Promi
   return nuevas;
 }
 
-export async function runCotizaciones(env: Env, f: typeof fetch = fetch): Promise<{ nuevas: number }> {
-  if (!env.YCLOUD_API_KEY) return { nuevas: 0 };
-  try {
-    const r = await f("https://api.ycloud.com/v2/whatsapp/messages?limit=100&page=1", { headers: { "X-API-Key": env.YCLOUD_API_KEY } });
-    if (!r.ok) return { nuevas: 0 };
-    return { nuevas: await guardarCotizaciones(env, ((await r.json()) as { items?: MsgSaliente[] }).items ?? []) };
-  } catch (e) {
-    console.error("[cotizaciones]", e);
-    return { nuevas: 0 };
-  }
+/**
+ * Antes leía la LISTA de mensajes de YCloud para enterarse de las cotizaciones enviadas. YCloud la dejó de aceptar (405, 14-15 dic 2026): ahora se
+ * registran en el momento del envío (`registrarEnvio`, mensajes del bot) y al sincronizar lo que el equipo manda desde su teléfono
+ * (`sincronizarApp`). Se deja la función para no tocar a quien la llama.
+ */
+export async function runCotizaciones(_env: Env, _f: typeof fetch = fetch): Promise<{ nuevas: number }> {
+  return { nuevas: 0 };
 }

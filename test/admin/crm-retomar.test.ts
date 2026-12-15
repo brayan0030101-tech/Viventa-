@@ -73,8 +73,9 @@ describe("retomar masivo", () => {
     await db.run("INSERT INTO leads (id, conversation_id, intent, created_at, updated_at) VALUES (?,?,?,?,?)", [crypto.randomUUID(), conCita, "Cita · videollamada", NOW - H, NOW - H]);
     const conOwner = await cliente("34600000004", "Equipo", 48);
     await msgs.append(conOwner, "owner", "Te llamo mañana", { createdAt: NOW - 30 * H });
-    await cliente("34600000005", "Desde la app", 48);
-    salientes["34600000005"] = 3; // YCloud registró 3 mensajes salientes y solo 1 está guardado: alguien contestó desde la app
+    const desdeApp = await cliente("34600000005", "Desde la app", 48);
+    const { anotarEcho } = await import("../../src/followup/sincronizarApp");
+    await anotarEcho(env, "wamid.APP", desdeApp, NOW); // alguien contestó desde la app y el aviso aún espera sincronizarse
     const r = await runRetomarMasivo(env, NOW, f);
     expect(r.sent).toBe(0);
     expect(sendTemplateMock).not.toHaveBeenCalled();
