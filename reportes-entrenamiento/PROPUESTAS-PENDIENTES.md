@@ -323,3 +323,8 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 - **Frases de #4 ("muchos bancos gestionan a los colombianos del exterior a través de brokers como Viventa" y "hasta el 70 %"):** Maricela respondió "es cierto".
 - **Presentación:** para la página de entrenamiento la EC se presenta como **Maricela**. Falta su respuesta sobre cómo se presenta el bot real ("el asistente de Maricela").
 
+| 212 | **Kit de credibilidad Viventa** (Maricela): página web, NIT/razón social, dirección de la oficina de Miami (y NY, NJ, Madrid), trayectoria. Solo se usa "oficina en Miami" si hay dirección a mano | Suspensión y error más costoso (15 dic, M3) | pendiente | 1 | 2026-12-15 (M3) |
+| 213 | **Frase única de precio:** "Son 495 USD en total (505 € en Europa); en un solo paso o empezando por el estudio de 45 USD que va dentro del total. Si el banco niega, se devuelven 450 USD" | Suspensión 2 de M3 ("¿me está cambiando el precio?") | pendiente | 1 | 2026-12-15 (M3) |
+| 214 | **No prometer datos que no se tienen** ("te lo mando aparte"): decir lo que consta (la página) y nada más | M3 msg 9 | pendiente | 1 | 2026-12-15 (M3) |
+
+(M3) = sesión manual 3 de 5 del 15 dic 2026 (SV Avanzado, 57/100, piso NO cumplido). Nuevas: 212 a 214. Sumaron +1: 1, 24, 57, 175, 190, 206. Ninguna propuesta cambió de estado.
