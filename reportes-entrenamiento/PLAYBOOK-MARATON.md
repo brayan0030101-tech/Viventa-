@@ -90,8 +90,10 @@ Servicio Viventa: 495 USD EE. UU. / 505 € Europa; Estudio de Viabilidad 45 USD
 crédito es negado cumpliendo condiciones; más de 20 años; oficinas en Miami, Madrid (cita previa), New York y New Jersey;
 bancos con los que gestiona el crédito (src/kb/seedBusinessFacts.ts): Bancolombia, Davivienda y Banco de Occidente; proyectos desde 228 hasta más de 1.100 millones COP en Bogotá, Cali, Barranquilla, Pereira, Cartagena, Manizales, Zipaquirá, Rionegro, La Estrella y Santa Marta.
 
+**Confirmado por Maricela el 15 dic 2026:** el servicio cuesta 495 USD en total (450 + 45 del estudio, el estudio va incluido; en Europa 505 € = 460 + 45); si el crédito se niega se devuelven 450 USD (460 € en España); retracto de 14 días; 50 % en calamidad grave; sin devolución si rechaza una aprobación válida, etc. (ver `PROPUESTAS-PENDIENTES.md`). El simulador acertaba en que los 45 no se suman. En el entrenamiento la EC se presenta como Maricela.
+
 ## 5. Sin verificar (NO afirmar como dato de Viventa)
-Que los 45 USD se descuenten del servicio · condiciones exactas del reembolso · que la comisión de las constructoras sea aparte ·
+que la comisión de las constructoras sea aparte ·
 nombres de proyectos (p. ej. "Atria/Bolívar") y precios por zona · regla "cuota inicial ÷ 30 %" · "30.000 colombianos/familias acompañados" (el evaluador lo citó en la ronda 5; sigue sin constar en el repo) · si hay proyectos en Medellín (el repo lista Rionegro y La Estrella).
 
 - **(T2-2)** "te acompañamos hasta el desembolso" (viene del cuaderno, no literal en la sección 4) · el evaluador del simulador sugirió decir del Estudio de 45 USD "si no califica, no pierde más": FALSO con lo verificado (no reembolsable); no usar.
