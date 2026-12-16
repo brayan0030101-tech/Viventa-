@@ -1,9 +1,9 @@
 # >>> ORDEN OBLIGATORIA PARA ESTA CORRIDA <<<
-Haz la ronda de la **tanda 5, piso 70** que indica el contador de abajo (Modo 1 Roleplay Completo, Avanzado, chat, 15+ mensajes).
+Haz una ronda con la **receta de piso 70** de abajo (Modo 1 Roleplay Completo, Avanzado, chat, 15+ mensajes).
 Brayan autorizó explícitamente estas rondas (15 dic 2026, tras ver que el 15 dic cayó de 71 a ~60). Si no puedes hacerla, explica por qué en el reporte.
 
-## Foco activo: TANDA 5, PISO 70 (autorizada por Brayan el 15 dic 2026)
-**Contador: la próxima ronda es la 5 de 5 de la tanda 5.** (R1: VC 67. R2: SV 63. R3: SV 68. R4: SV 63. La 5 repite SV.)
+## Foco activo: PISO 70, receta fija (autorizado por Brayan el 15 dic 2026)
+**Tanda 5 terminada (15 dic): 67, 63, 68, 63, 71. Sin contador: la receta de abajo sigue vigente para TODAS las corridas automáticas hasta que Brayan la cambie** (alterna SV y VC).
 **Objetivo: ninguna ronda bajo 70.** Brayan: "no podemos bajar de 70; todo igual o mejor que ayer".
 
 ### Receta fija (la de las rondas 72–76 del 14 dic), ÚNICOS cambios permitidos: presentarse como **Maricela** y el precio en una sola frase
