@@ -334,3 +334,9 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 217 | **Competidor que "responde en 5 minutos":** no opinar de él; diferenciador verificable (ingresos en dólares y tres bancos) | La cita se aceptó (M4) | pendiente | 1 | 2026-12-15 (M4) |
 
 (M4) = sesión manual 4 de 5 del 15 dic 2026 (VC Avanzado, 68/100, piso de 70 NO cumplido por 2). Nuevas: 215 a 217. Sumaron +1: 1, 24, 26, 57, 175, 190, 206, 213. Ninguna propuesta cambió de estado.
+
+| 218 | **No decir que un "no" "queda en el historial"/"quema el historial"** (no consta): "cada solicitud que se niega te hace empezar de nuevo sin saber qué falló; por eso revisamos antes" | Dato incorrecto marcado por el evaluador (M5) | pendiente | 1 | 2026-12-15 (M5) |
+| 219 | **Volver al motivador dos veces antes de ceder el marco del cliente** | Error más costoso de M5 (refuerza #175, #178) | pendiente | 1 | 2026-12-15 (M5) |
+| 220 | **"Todo por escrito antes de la llamada":** resumen de 3 puntos en el chat + guía de devolución en PDF; no exigir correo en ese momento | La cita se aceptó (refuerza #210) | pendiente | 1 | 2026-12-15 (M5) |
+
+(M5) = sesión manual 5 de 5 del 15 dic 2026 (SV Avanzado, 62/100, piso de 70 NO cumplido). Nuevas: 218 a 220. Sumaron +1: 1, 24, 26, 57, 175, 190, 206, 210, 212, 213, 215. Ninguna propuesta cambió de estado.
