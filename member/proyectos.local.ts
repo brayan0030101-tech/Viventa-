@@ -32,8 +32,21 @@ export interface OpcionEconomica {
 const redondea = (n: number, a: number) => Math.round(n / a) * a;
 const millones = (pesos: number) => `${redondea(pesos / 1e6, 1).toLocaleString("es-ES")} millones de pesos`;
 
-/** Puro y probable: los proyectos más económicos (uno por proyecto) en las ciudades pedidas y su área metropolitana. */
-export function masEconomicos(cat: Catalogo, ciudadTexto: string | null | undefined, max = MAX_OPCIONES): { ciudades: string[]; opciones: OpcionEconomica[]; sinCiudad: boolean } {
+/**
+ * Puro y probable: los proyectos más económicos (uno por proyecto) en las ciudades pedidas y su área metropolitana.
+ * 16 dic 2026: si el cliente nombra varias ciudades, CADA una aparece representada (antes salían solo las 3 más baratas de todas juntas: con «Villavicencio y Bogotá»
+ * eran las 3 de Bogotá y el bot le dijo a la clienta que en Villavicencio no había nada, habiendo 15 tipologías). Además devuelve un resumen por ciudad.
+ */
+export interface ResumenCiudad {
+  ciudad: string;
+  proyectos: number;
+  desdePesos: number;
+}
+export function masEconomicos(
+  cat: Catalogo,
+  ciudadTexto: string | null | undefined,
+  max = MAX_OPCIONES,
+): { ciudades: string[]; opciones: OpcionEconomica[]; sinCiudad: boolean; resumen: ResumenCiudad[]; sinProyectos: string[] } {
   const delCatalogo = [...new Set(cat.tipologias.map((t) => t.ciudad))];
   const pedidas = ciudadTexto ? ciudadesBuscadas(ciudadTexto, delCatalogo) : null;
   const ciudades = pedidas?.conArea?.length ? pedidas.conArea : delCatalogo;
@@ -51,20 +64,41 @@ export function masEconomicos(cat: Catalogo, ciudadTexto: string | null | undefi
     const prev = porProyecto.get(k);
     if (!prev || x.t.valor < prev.t.valor) porProyecto.set(k, x);
   }
-  const opciones = [...porProyecto.values()]
-    .sort((a, b) => a.t.valor - b.t.valor)
-    .slice(0, max)
-    .map((x) => ({
-      proyecto: x.t.proyecto,
-      ciudad: x.t.ciudad,
-      valor: x.t.valor,
-      entregaMeses: x.t.meses,
-      area: x.t.area,
-      cuotaMensualPesos: redondea(x.mensual, 10_000),
-      cuotaMensualEuros: redondea(x.mensual / cat.eur, 10),
-      pctInicial: x.pct,
-    }));
-  return { ciudades: pedidas?.conArea?.length ? pedidas.nombradas : [], opciones, sinCiudad: !pedidas?.conArea?.length };
+  const todos = [...porProyecto.values()].sort((a, b) => a.t.valor - b.t.valor);
+  const nombradas = pedidas?.conArea?.length ? pedidas.nombradas : [];
+  // Cada ciudad nombrada con su área metropolitana. Con varias ciudades, las más económicas DE CADA UNA (2 por ciudad, tope 6); con una sola, como siempre.
+  const grupoDe = (n: string): string[] => [n, ...AREAS.filter((a) => a.includes(n)).flat()];
+  let elegidos: typeof todos;
+  if (nombradas.length > 1) {
+    const vistos = new Set<string>();
+    elegidos = [];
+    for (const n of nombradas) {
+      const g = grupoDe(n);
+      for (const x of todos.filter((y) => g.includes(y.t.ciudad) && !vistos.has(`${y.t.proyecto}|${y.t.ciudad}`)).slice(0, 2)) {
+        vistos.add(`${x.t.proyecto}|${x.t.ciudad}`);
+        elegidos.push(x);
+      }
+    }
+    elegidos = elegidos.sort((a, b) => a.t.valor - b.t.valor).slice(0, Math.max(max, 6));
+  } else {
+    elegidos = todos.slice(0, max);
+  }
+  const opciones = elegidos.map((x) => ({
+    proyecto: x.t.proyecto,
+    ciudad: x.t.ciudad,
+    valor: x.t.valor,
+    entregaMeses: x.t.meses,
+    area: x.t.area,
+    cuotaMensualPesos: redondea(x.mensual, 10_000),
+    cuotaMensualEuros: redondea(x.mensual / cat.eur, 10),
+    pctInicial: x.pct,
+  }));
+  const resumen: ResumenCiudad[] = nombradas.map((n) => {
+    const g = grupoDe(n);
+    const dentro = todos.filter((y) => g.includes(y.t.ciudad));
+    return { ciudad: n, proyectos: dentro.length, desdePesos: dentro.length ? Math.min(...dentro.map((y) => y.t.valor)) : 0 };
+  });
+  return { ciudades: nombradas, opciones, sinCiudad: !pedidas?.conArea?.length, resumen, sinProyectos: resumen.filter((r) => r.proyectos === 0).map((r) => r.ciudad) };
 }
 
 export function proyectosEconomicosTool(env: Env, getConversationId: () => string | null) {
@@ -116,6 +150,7 @@ export function proyectosEconomicosTool(env: Env, getConversationId: () => strin
         return {
           ok: true as const,
           ciudadesConsultadas: r.ciudades.length ? r.ciudades : "todas las del catálogo",
+          resumenPorCiudad: r.resumen.map((x) => (x.proyectos ? { ciudad: x.ciudad, hayProyectos: true, proyectos: x.proyectos, masEconomicoDesde: millones(x.desdePesos) } : { ciudad: x.ciudad, hayProyectos: false })),
           presupuestoMaxMillones: presupuestoMaxMillones ?? null,
           hayDentroDelPresupuesto: tope ? dentro.length > 0 : null,
           masEconomicoDesde: millones(Math.min(...r.opciones.map((o) => o.valor))),
@@ -129,6 +164,9 @@ export function proyectosEconomicosTool(env: Env, getConversationId: () => strin
             (cotizacionEnCamino
               ? "Dile que en unos minutos le llega por aquí una cotización con los valores y la ubicación. "
               : "Dile que Maricela le prepara una cotización con los valores y la ubicación y se la comparte. ") +
+            (r.resumen.length > 1
+              ? "El cliente pidió VARIAS ciudades: menciona al menos una opción de CADA ciudad que tenga proyectos en `resumenPorCiudad`. Si una ciudad figura con hayProyectos=true, SÍ hay opciones ahí: NUNCA digas que no hay nada en ella (aunque no te hayan salido todas las opciones, solo se listan las más económicas). Solo di que no hay en las que figuren con hayProyectos=false. "
+              : "") +
             "Usa SOLO estos datos: no inventes proyectos, precios ni plazos. Después, en el mismo mensaje y con naturalidad, retoma UNA sola pregunta pendiente del guion.",
         };
       } catch (e) {

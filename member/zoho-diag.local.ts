@@ -644,6 +644,52 @@ export async function runZohoDiag(env: Env, now = Date.now()): Promise<void> {
     }
     return;
   }
+  if (pedido.startsWith("deal_transiciones:")) {
+    // Solo lectura: transiciones del blueprint de una oportunidad (nombre, etapa a la que lleva, campos que pide y si hoy están permitidas).
+    await st.set("zoho_diag_pedir", "");
+    try {
+      const { zohoGet } = await import("./crm-zohoapi.local");
+      const out: Record<string, unknown> = {};
+      for (const id of pedido.slice(18).split(",").map((x) => x.trim()).filter((x) => /^\d{6,30}$/.test(x)).slice(0, 4)) {
+        const j = (await zohoGet(env, `/Deals/${id}/actions/blueprint`)) as { blueprint?: { process_info?: { name?: string; field_value?: string }; transitions?: Array<Record<string, any>> } };
+        out[id.slice(-6)] = {
+          proceso: j.blueprint?.process_info?.name,
+          etapaActual: j.blueprint?.process_info?.field_value,
+          transiciones: (j.blueprint?.transitions ?? []).map((t) => ({ n: t.name, a: t.next_field_value, ok: t.criteria_matched, campos: (t.fields ?? []).map((f: any) => `${f.api_name ?? f.data_type}${f.mandatory ? "*" : ""}(${f.data_type}${f.pick_list_values?.length ? ":" + f.pick_list_values.map((v: any) => v.display_value ?? v.actual_value).join("/") : ""})`) })),
+        };
+      }
+      await st.set("zoho_diag_resultado", JSON.stringify(out));
+    } catch (e) {
+      await st.set("zoho_diag_resultado", JSON.stringify({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+    }
+    return;
+  }
+  if (pedido.startsWith("deal_etapas")) {
+    // Solo lectura: etapas (Stage) de las oportunidades y, de una oportunidad concreta, las transiciones del blueprint que Zoho permite hoy.
+    await st.set("zoho_diag_pedir", "");
+    try {
+      const { zohoGet, transicionesDe } = await import("./crm-zohoapi.local");
+      const out: Record<string, unknown> = {};
+      const f = (await zohoGet(env, "/settings/fields?module=Deals")) as { fields?: Array<Record<string, any>> };
+      const stage = (f.fields ?? []).find((x) => x.api_name === "Stage");
+      out.etapas = (stage?.pick_list_values ?? []).map((v: any) => `${v.display_value}${v.maps?.length ? "" : ""}`);
+      out.pipelinesEnCampo = (stage?.pick_list_values ?? []).slice(0, 3).map((v: any) => Object.keys(v));
+      out.stageTipo = { data_type: stage?.data_type, tiene_pipeline: (stage?.pick_list_values ?? []).some((v: any) => v.pipeline_name || v.maps?.length) };
+      for (const id of pedido.slice(11).split(",").map((x) => x.trim()).filter((x) => /^\d{6,30}$/.test(x)).slice(0, 3)) {
+        try {
+          const j = (await zohoGet(env, `/Deals/${id}/actions/blueprint`)) as { blueprint?: { transitions?: Array<{ name?: string; fields?: unknown[] }> } };
+          out[`blueprint_${id.slice(-6)}`] = (j.blueprint?.transitions ?? []).map((t) => t.name);
+          const d = (await zohoGet(env, `/Deals/${id}?fields=Deal_Name,Stage,Pipeline,Type`)) as { data?: Array<Record<string, any>> };
+          out[`deal_${id.slice(-6)}`] = d.data?.[0];
+        } catch (e) { out[`blueprint_${id.slice(-6)}`] = "ERROR " + (e instanceof Error ? e.message.slice(0, 120) : String(e)); }
+      }
+      void transicionesDe;
+      await st.set("zoho_diag_resultado", JSON.stringify(out).slice(0, 8500));
+    } catch (e) {
+      await st.set("zoho_diag_resultado", JSON.stringify({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+    }
+    return;
+  }
   if (pedido.startsWith("cerrar_tareas:")) {
     // Completa tareas que quedaron abiertas por el fallo de «Ya lo envié» (ids separados por coma).
     await st.set("zoho_diag_pedir", "");

@@ -377,6 +377,33 @@ describe("fase 2: actualizar Zoho", () => {
     expect(escrituras[0].body).toEqual({ transition_id: "2259602001737850666", data: { motivo: "Tiene entrega futura", Notes: "Sin respuesta tras 4 intentos." } });
     expect(JSON.stringify(escrituras[1].body)).toContain("mensaje mensual");
     expect(escrituras[2].body).toEqual({ Status: "Completa" });
+    // la nota viaja en la transición: se anota para comprobar a los 6 min que Zoho la guardó
+    expect(await db.all("SELECT lead_id FROM crm_nota_verif WHERE lead_id = ?", [LEAD])).toHaveLength(1);
+  });
+
+  it("«futuro» cuando la transición NO pide nota: el CRM escribe la nota él mismo (antes se perdía; reporte de Maricela 15 dic 2026)", async () => {
+    transiciones = transiciones.map((t) => (t.name === "Revisar en el futuro" ? { ...t, fields: t.fields.filter((f: any) => f.data_type !== "notes") } : t));
+    generarMock.mockResolvedValue({ text: '{"temperatura":"frio","accion":"futuro","mensaje":"Hola [nombre], cuando quieras, aquí estamos.","motivo_cierre":"Interesado más adelante","nota":"Lo pasé a Revisar en el futuro: sin respuesta.","tarea_siguiente":""}' });
+    await prepararBorrador(env, TAREA, { f: zoho as never }, NOW);
+    await activar();
+    const r = await aplicarEnZoho(env, TAREA, { nota: "Lo pasé a Revisar en el futuro: sin respuesta.", tareaSiguiente: "", motivo: "Tiene entrega futura" }, { f: zoho as never }, NOW);
+    expect(r.ok && r.manual).toBeUndefined();
+    const pasos = escrituras.map((e) => `${e.method} ${e.url.replace(/^.*\/crm\/v6/, "")}`);
+    expect(pasos[0]).toBe(`POST /Leads/${LEAD}/Notes`); // la nota se escribe ANTES de cambiar el estado
+    expect(pasos).toContain(`PUT /Leads/${LEAD}/actions/blueprint`);
+    expect(escrituras[0].body["Note_Content"]).toContain("sin respuesta");
+    expect(escrituras.find((e) => e.url.endsWith("/actions/blueprint"))!.body).toEqual({ transition_id: "2259602001737850666", data: { motivo: "Tiene entrega futura" } });
+    expect(escrituras.filter((e) => e.url.endsWith("/Notes"))).toHaveLength(1);
+  });
+
+  it("«futuro» cuando Zoho no permite la transición desde su estado actual: la nota igual queda escrita y solo el cambio de estado lo hace Maricela", async () => {
+    transiciones = [{ id: "x", name: "Convertir Comercial", fields: [] }];
+    generarMock.mockResolvedValue({ text: '{"temperatura":"frio","accion":"futuro","mensaje":"","motivo_cierre":"Interesado más adelante","nota":"Sin respuesta tras 4 intentos.","tarea_siguiente":""}' });
+    await prepararBorrador(env, TAREA, { f: zoho as never }, NOW);
+    await activar();
+    const r = await aplicarEnZoho(env, TAREA, { nota: "Sin respuesta tras 4 intentos.", tareaSiguiente: "", motivo: "Tiene entrega futura" }, { f: zoho as never }, NOW);
+    expect(r.ok && r.manual?.notaGuardada).toBe(true);
+    expect(escrituras.filter((e) => e.url.endsWith("/Notes"))).toHaveLength(1);
   });
 
   it("«perdido»: guarda la nota, ejecuta la transición «Cliente perdido» con el motivo y completa la tarea (sin tarea nueva)", async () => {

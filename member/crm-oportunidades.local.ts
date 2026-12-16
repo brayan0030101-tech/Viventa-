@@ -7,6 +7,7 @@ import { crmLayout } from "./crm-shell.local";
 import { esc, ESTILO_CRM } from "./crm.local";
 import { ZohoError, OtraAsesoraError, PRIORIDADES, urlFichaZoho, coql, duenoZoho, tareaPorId, completarTarea, ESTADOS_HECHOS, prioridadDeZoho, pesoPrioridad, zohoGet, zohoListo, dealPorId, dealsDeContacto, dealDeTarea, tareasAbiertasDeDeal, crearNotaDeal, crearTareaDeal, exigirDealDeMaricela, type DealZoho, type FetchFn, type Prioridad } from "./crm-zohoapi.local";
 import { Db } from "../src/db/client";
+import { transicionesDeDeal, ejecutarTransicionDeal, type TransicionDeal } from "./crm-zohoapi.local";
 import { fechaDisponibleZoho } from "./crm-agenda.local";
 import { ETIQ_PRIORIDAD, escrituraActiva, hoyMadrid, htmlPrioridad, masDias } from "./crm-seguimientos.local";
 
@@ -396,6 +397,126 @@ export async function formularioOp(env: Env, tareaId: string, now = Date.now(), 
   }
 }
 
+/** Destinos que Maricela puede pedir desde la tarea: futuro, perdido o cancelado. */
+export const DESTINO_PERMITIDO = /futuro|perdid|cancel|desist/i;
+const claseDestino = (t: { nombre: string; destino: string }): string => (/futuro/i.test(t.destino + t.nombre) ? "futuro" : /cancel/i.test(t.destino + t.nombre) ? "cancelado" : "perdido");
+
+export const transicionesPermitidas = (ts: TransicionDeal[]): TransicionDeal[] => ts.filter((t) => DESTINO_PERMITIDO.test(t.destino) || DESTINO_PERMITIDO.test(t.nombre));
+
+/** Formulario «Pasar a revisar a futuro / cliente perdido / cancelado» bajo la tarea. */
+export async function formularioEtapa(env: Env, tareaId: string, now = Date.now(), f?: FetchFn): Promise<string> {
+  try {
+    const dealId = await dealDeTarea(env, tareaId, f, now);
+    const deal = dealId ? await dealPorId(env, dealId, f, now) : null;
+    if (!deal) return `<span style="color:var(--bad);font-size:11px">No encontré la oportunidad de esta tarea en Zoho.</span>`;
+    await exigirDealDeMaricela(env, deal, f, now);
+    const ts = transicionesPermitidas(await transicionesDeDeal(env, deal.id, f, now));
+    if (ts.length === 0) return `<span class="text-dim" style="font-size:11.5px">Desde la etapa «${esc(deal.etapa)}» Zoho no permite pasarla a futuro, perdida o cancelada. Hazlo en Zoho o avísale a Brayan.</span>`;
+    const p = await parejaDe(env, deal, f, now);
+    const otra = ramaDeDeal(deal) === "SV" ? "Vivecasa" : "SV";
+    const hoy = hoyMadrid(now);
+    const ROT: Record<string, string> = { futuro: "🕐 Revisar a futuro", perdido: "❌ Cliente perdido", cancelado: "🚫 Cancelado" };
+    const opciones = ts
+      .map((t, i) => {
+        const extra = t.campos
+          .map((c) => {
+            if (c.tipo === "notes") return "";
+            if (c.opciones.length) return `<label style="font-size:11px;display:block;margin:3px 0 0 22px">${esc(c.etiqueta)}${c.obligatorio ? " *" : ""}<br><select name="c_${esc(t.id)}_${esc(c.api)}" class="crm-in" style="font-size:12px;max-width:100%"><option value="">— elige —</option>${c.opciones.map((o) => `<option>${esc(o)}</option>`).join("")}</select></label>`;
+            if (/date/i.test(c.tipo)) return `<label style="font-size:11px;display:block;margin:3px 0 0 22px">${esc(c.etiqueta)}${c.obligatorio ? " *" : ""}<br><input type="date" name="c_${esc(t.id)}_${esc(c.api)}" value="${esc(hoy)}" class="crm-in" style="font-size:12px"></label>`;
+            return c.obligatorio ? `<label style="font-size:11px;display:block;margin:3px 0 0 22px">${esc(c.etiqueta)} *<br><input name="c_${esc(t.id)}_${esc(c.api)}" class="crm-in" style="font-size:12px"></label>` : "";
+          })
+          .join("");
+        return `<label style="display:block;font-size:12px;margin:6px 0"><input type="radio" name="trans" value="${esc(t.id)}"${i === 0 ? " checked" : ""}> <b style="color:var(--cream)">${ROT[claseDestino(t)]}</b> <span class="text-dim" style="font-size:10.5px">(${esc(t.destino || t.nombre)})</span></label>${extra}`;
+      })
+      .join("");
+    const par = p.ok ? `<label style="display:flex;gap:6px;font-size:12px;margin:8px 0"><input type="checkbox" name="pareja" value="1" checked style="margin-top:2px"><span>Hacer lo mismo en la oportunidad de ${otra} («${esc(p.pareja.nombre)}»)</span></label>` : "";
+    return `<form hx-post="/crm/oportunidades/etapa-hecho" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button" hx-confirm="En Zoho se va a cambiar la etapa de la oportunidad${p.ok ? " (y la de la pareja si lo dejaste marcado)" : ""}. ¿Seguimos?" style="margin-top:6px;border:1px solid var(--line);padding:8px;border-radius:8px">
+      <input type="hidden" name="tarea" value="${esc(tareaId)}">
+      <div style="font-size:11px;color:var(--dim);margin-bottom:3px">Oportunidad: <b>${esc(deal.nombre)}</b> · etapa hoy: ${esc(deal.etapa)}</div>
+      ${opciones}
+      <label style="font-size:11.5px;color:var(--cream)"><b>Nota</b> (primera persona; Zoho la pide para «futuro»)</label>
+      <textarea name="nota" rows="3" class="crm-in" style="width:100%;font-size:12px;margin:3px 0 6px" placeholder="Por qué lo paso así"></textarea>
+      ${par}
+      <label style="display:flex;gap:6px;font-size:12px;margin:6px 0"><input type="checkbox" name="completar" value="1" checked> Completar esta tarea</label>
+      <button class="bigbtn" style="cursor:pointer;padding:5px 12px;font-size:11.5px">✅ Cambiar etapa en Zoho</button>
+    </form>`;
+  } catch (e) {
+    console.error("[crm-oportunidades] formularioEtapa:", e);
+    return `<span style="color:var(--bad);font-size:11px">${e instanceof ZohoError ? esc(e.message) : "No pude leer Zoho ahora."}</span>`;
+  }
+}
+
+export type ResultadoEtapa = { ok: true; resumen: string[] } | { ok: false; error: string; resumen: string[] };
+
+/** Datos para una transición: la nota, y los campos que ella pide (elegidos en el formulario). */
+function datosDeTransicion(t: TransicionDeal, nota: string, form: Record<string, string>, hoy: string): { datos: Record<string, string>; falta: string } {
+  const datos: Record<string, string> = {};
+  let falta = "";
+  for (const c of t.campos) {
+    if (c.tipo === "notes") { if (nota) datos["Notes"] = nota; else if (c.obligatorio) falta = "la nota"; continue; }
+    const v = (form[`c_${t.id}_${c.api}`] ?? "").trim() || (/date/i.test(c.tipo) && c.obligatorio ? hoy : "");
+    if (v && (c.opciones.length === 0 || c.opciones.includes(v))) datos[c.api] = v;
+    else if (c.obligatorio) falta = c.etiqueta;
+  }
+  return { datos, falta };
+}
+
+/** Pasa la oportunidad (y, si se pide, su pareja) a futuro / perdida / cancelada y completa la tarea. Solo oportunidades de Maricela. */
+export async function aplicarEtapa(env: Env, tareaId: string, form: Record<string, string>, now = Date.now(), f?: FetchFn): Promise<ResultadoEtapa> {
+  const resumen: string[] = [];
+  if (!(await escrituraActiva(env))) return { ok: false, error: "Zoho está en modo solo lectura. Avísale a Brayan para activar la escritura.", resumen };
+  const nota = (form["nota"] ?? "").replace(/\s+/g, " ").trim();
+  try {
+    const dealId = await dealDeTarea(env, tareaId, f, now);
+    const deal = dealId ? await dealPorId(env, dealId, f, now) : null;
+    if (!deal) return { ok: false, error: "No encontré la oportunidad en Zoho.", resumen };
+    await exigirDealDeMaricela(env, deal, f, now);
+    const ts = transicionesPermitidas(await transicionesDeDeal(env, deal.id, f, now));
+    const t = ts.find((x) => x.id === form["trans"]);
+    if (!t) return { ok: false, error: "Esa opción ya no está disponible para la etapa actual de la oportunidad. Recarga la página.", resumen };
+    const hoy = hoyMadrid(now);
+    const d = datosDeTransicion(t, nota, form, hoy);
+    if (d.falta) return { ok: false, error: `Falta: ${d.falta}.`, resumen };
+    let pareja: DealZoho | null = null;
+    let tp: TransicionDeal | undefined;
+    let dp: Record<string, string> = {};
+    if (form["pareja"] === "1") {
+      const p = await parejaDe(env, deal, f, now);
+      if (!p.ok) return { ok: false, error: `${p.motivo} No cambié nada: desmarca la pareja si quieres hacerlo solo aquí.`, resumen };
+      pareja = p.pareja;
+      await exigirDealDeMaricela(env, pareja, f, now);
+      const tsp = transicionesPermitidas(await transicionesDeDeal(env, pareja.id, f, now));
+      tp = tsp.find((x) => claseDestino(x) === claseDestino(t));
+      if (!tp) return { ok: false, error: `En «${pareja.nombre}» (etapa ${pareja.etapa}) Zoho no permite esa misma opción. No cambié nada: desmarca la pareja y hazlo solo aquí.`, resumen };
+      // La pareja puede pedir otros campos: se completan con lo mismo que se eligió aquí; si falta algo, se avisa ANTES de tocar nada.
+      const mismos: Record<string, string> = {};
+      for (const c of tp.campos) { const v = form[`c_${t.id}_${c.api}`]; if (v) mismos[`c_${tp.id}_${c.api}`] = v; }
+      const r = datosDeTransicion(tp, nota, mismos, hoy);
+      if (r.falta) return { ok: false, error: `La otra oportunidad pide «${r.falta}» y aquí no lo elegiste. No cambié nada: haz este paso solo en una, o hazlo en Zoho.`, resumen };
+      dp = r.datos;
+    }
+    await ejecutarTransicionDeal(env, deal, t.id, d.datos, f, now);
+    resumen.push(`«${deal.nombre}» pasó a ${t.destino || t.nombre}`);
+    if (pareja && tp) { await ejecutarTransicionDeal(env, pareja, tp.id, dp, f, now); resumen.push(`«${pareja.nombre}» también`); }
+    if (nota && !t.campos.some((c) => c.tipo === "notes")) { await crearNotaDeal(env, deal, nota, f, now); resumen.push("nota creada"); }
+    if (form["completar"] === "1") {
+      const tarea = await tareaPorId(env, tareaId, f, now).catch(() => null);
+      if (tarea && !ESTADOS_HECHOS.includes(tarea.estado)) { await completarTarea(env, tareaId, f, now); resumen.push("tarea completada"); }
+    }
+    return { ok: true, resumen };
+  } catch (e) {
+    console.error("[crm-oportunidades] aplicarEtapa:", e);
+    return { ok: false, error: e instanceof ZohoError ? e.message : "No pude actualizar Zoho. Inténtalo en unos minutos.", resumen };
+  }
+}
+
+export function tarjetaResultadoEtapa(r: ResultadoEtapa): string {
+  const hecho = r.resumen.length ? `<div class="text-dim" style="margin-top:4px">Hecho: ${esc(r.resumen.join(" · "))}</div>` : "";
+  return r.ok
+    ? `<div style="border-left:4px solid var(--ok);padding:8px 10px;font-size:12px;margin-top:6px"><b style="color:var(--ok)">✔ Zoho actualizado.</b> ${esc(r.resumen.join(" · "))}. Al recargar sale de la lista.</div>`
+    : `<div style="border-left:4px solid var(--bad);padding:8px 10px;font-size:12px;margin-top:6px"><b style="color:var(--bad)">No se terminó.</b> ${esc(r.error)}${hecho}</div>`;
+}
+
 export function htmlTareasOportunidades(filas: FilaTareaOp[], hoy: string, escritura: boolean, env?: Env): string {
   if (filas.length === 0) return `<div style="padding:24px 18px;text-align:center;color:var(--dim)">No hay tareas vencidas ni para hoy en tus oportunidades 🎉</div>`;
   const COLS = "130px minmax(160px,1fr) 80px minmax(150px,1fr) 260px";
@@ -410,7 +531,7 @@ export function htmlTareasOportunidades(filas: FilaTareaOp[], hoy: string, escri
           <span>${chipRama(x.op.rama)}</span>
           <span class="text-muted" style="font-size:12px">${esc(x.tarea.asunto || "Tarea")}<br><span class="text-dim" style="font-size:10.5px">${esc(x.op.etapa)}</span></span>
           <span><form hx-post="/crm/seguimientos/fecha" hx-target="#${id}" hx-swap="innerHTML" hx-disabled-elt="find button" style="margin:0 0 4px;display:flex;gap:4px;flex-wrap:wrap"><input type="hidden" name="tarea" value="${esc(x.tarea.id)}"><input type="date" name="fecha" min="${esc(hoy)}" required class="crm-in" style="font-size:11px;padding:3px 4px;width:118px"><button class="bigbtn" style="cursor:pointer;padding:3px 8px;font-size:11px">Cambiar fecha</button></form>
-            ${escritura ? `<button type="button" class="ghostbtn" style="border:1px solid var(--line);padding:4px 10px;font-size:11px;cursor:pointer;background:none;color:var(--cream);font-family:inherit;margin-right:4px" hx-post="/crm/oportunidades/nota-form" hx-vals='{"tarea":"${esc(x.tarea.id)}"}' hx-target="#${id}" hx-swap="innerHTML" hx-disabled-elt="this">📝 Nota y siguiente tarea</button><button class="bigbtn" style="cursor:pointer;padding:4px 10px;font-size:11px" hx-post="/crm/oportunidades/completar" hx-vals='{"tarea":"${esc(x.tarea.id)}"}' hx-target="#${id}" hx-swap="innerHTML" hx-disabled-elt="this" hx-confirm="¿Marcar esta tarea como completa en Zoho?">✔ Marcar completa</button>` : ""}
+            ${escritura ? `<button type="button" class="ghostbtn" style="border:1px solid var(--line);padding:4px 10px;font-size:11px;cursor:pointer;background:none;color:var(--cream);font-family:inherit;margin-right:4px" hx-post="/crm/oportunidades/nota-form" hx-vals='{"tarea":"${esc(x.tarea.id)}"}' hx-target="#${id}" hx-swap="innerHTML" hx-disabled-elt="this">📝 Nota y siguiente tarea</button><button type="button" class="ghostbtn" style="border:1px solid var(--line);padding:4px 10px;font-size:11px;cursor:pointer;background:none;color:var(--cream);font-family:inherit;margin-right:4px" hx-post="/crm/oportunidades/etapa-form" hx-vals='{"tarea":"${esc(x.tarea.id)}"}' hx-target="#${id}" hx-swap="innerHTML" hx-disabled-elt="this">🔄 Futuro / perdido / cancelado</button><button class="bigbtn" style="cursor:pointer;padding:4px 10px;font-size:11px" hx-post="/crm/oportunidades/completar" hx-vals='{"tarea":"${esc(x.tarea.id)}"}' hx-target="#${id}" hx-swap="innerHTML" hx-disabled-elt="this" hx-confirm="¿Marcar esta tarea como completa en Zoho?">✔ Marcar completa</button>` : ""}
             <span id="${id}" style="display:block;margin-top:3px"></span></span></div>`;
       })
       .join("")}`;

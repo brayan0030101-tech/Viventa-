@@ -844,6 +844,9 @@ export default {
         // Lo que el equipo escribe desde WhatsApp Business: se trae el texto de YCloud y se guarda en el hilo del panel.
         const { runSincronizarApp } = await import("./followup/sincronizarApp");
         await runSincronizarApp(env).catch((e) => console.error("sincronizarApp:", e));
+        // Red de seguridad: la nota de «Revisar en el futuro» (viaja en la transición de Zoho y a veces tarda) se comprueba a los 6 min.
+        const { runVerificarNotasFuturo } = await import("../member/crm-notaverif.local");
+        await runVerificarNotasFuturo(env).catch((e) => console.error("notaVerif:", e));
       }
       {
         // Mensajes que YCloud aceptó pero WhatsApp rechazó después (p. ej. fuera de las 24 h): nota en el hilo + aviso al equipo.

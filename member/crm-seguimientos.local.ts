@@ -165,20 +165,29 @@ export async function aplicarEnZoho(
     // transición entre las que Zoho permite HOY para ese candidato y se ejecuta con su motivo (la de «Revisar en el futuro» además lleva su
     // nota obligatoria y Zoho crea sola la tarea a 3 meses). Si Zoho no la permite desde su estado actual, el estado lo cambia Maricela.
     const estadoNombre = b.accion === "futuro" ? ESTADO_FUTURO : esCierre(b.accion) ? ESTADOS_CIERRE[b.accion as "perdido" | "descartado"] : "";
-    const notaEnVentana = b.accion === "futuro";
+    // «Revisar en el futuro»: la nota viaja DENTRO de la transición solo si Zoho la pide (`pideNota`). Si no la pide, el CRM la escribe él mismo: antes se
+    // perdía (15 dic 2026, reporte de Maricela: «cuando paso un candidato a revisar a futuro no está dejando la nota en Zoho»).
+    const esFuturoAccion = b.accion === "futuro";
+    let notaEnVentana = false; // se sabe al conocer la transición
     let manual: { estado: string; motivo: string; nota: string; notaGuardada: boolean } | undefined;
-    if (!notaEnVentana && !pasos.nota && nota) {
-      pasos.nota = (await crearNota(env, g.lead_id, nota, opts.f, now)) || "ok";
-      await guardar(false);
-    }
+    const escribirNota = async () => {
+      if (!pasos.nota && nota) {
+        pasos.nota = (await crearNota(env, g.lead_id, nota, opts.f, now)) || "ok";
+        await guardar(false);
+      }
+    };
+    if (!esFuturoAccion) await escribirNota();
     // Si el candidato YA está en ese estado (la transición se hizo aunque la respuesta de Zoho no fuera clara, o Maricela lo cambió a mano), no hay nada que cambiar:
     // se sigue con la tarea (antes se quedaba a medias: la nota creada pero la tarea sin cerrar, 10 nov 2026).
     if (estadoNombre && !pasos.estado && (await estadoActualCandidato(env, g.lead_id, opts.f, now)) === estadoNombre) {
       pasos.estado = true;
+      if (esFuturoAccion) await escribirNota(); // ya estaba en ese estado: no habrá transición que lleve la nota
       await guardar(false);
     }
     if (estadoNombre && !pasos.estado) {
       const trans = (await transicionesDe(env, g.lead_id, opts.f, now)).find((x) => x.nombre === estadoNombre);
+      notaEnVentana = esFuturoAccion && !!trans?.pideNota;
+      if (esFuturoAccion && !notaEnVentana) await escribirNota(); // la transición no pide nota (o Zoho no la permite): la escribe el CRM
       if (!trans) {
         manual = { estado: estadoNombre, motivo, nota, notaGuardada: !notaEnVentana };
       } else {
@@ -195,6 +204,8 @@ export async function aplicarEnZoho(
         }
         pasos.estado = true;
         await guardar(false);
+        // La nota va dentro de la transición y Zoho a veces tarda minutos en mostrarla: se comprueba a los 6 min y, si falta, la escribe el CRM.
+        if (notaEnVentana && nota) await import("./crm-notaverif.local").then((m) => m.anotarNotaFuturo(env, g.lead_id, nota, now)).catch(() => undefined);
       }
     }
     // «Revisar en el futuro»: Zoho programa su tarea a 3 meses y el cliente se enfría (o lo reasignan). Reglas de Maricela (21 oct): ninguna tarea a más de un mes,

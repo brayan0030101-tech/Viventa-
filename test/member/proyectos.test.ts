@@ -30,6 +30,26 @@ describe("proyectos más económicos para atender lo que pide el cliente", () =>
     expect(r.opciones.map((o) => o.proyecto)).toContain("Bello Verde");
   });
 
+  it("con varias ciudades, CADA una aparece aunque otra sea más barata (caso Villavicencio y Bogotá, 15 dic 2026)", () => {
+    const t = (proyecto: string, ciudad: string, valor: number) => ({ proyecto, ciudad, area: "60", meses: 30, valor, pctMin: 20, segmento: "No VIS" });
+    const c2 = { ...cat, tipologias: [t("Bogotá 1", "Bogotá D.C.", 149_000_000), t("Bogotá 2", "Bogotá D.C.", 160_000_000), t("Bogotá 3", "Bogotá D.C.", 170_000_000), t("Bogotá 4", "Bogotá D.C.", 180_000_000), t("Llano Kristal", "Villavicencio", 315_000_000), t("Marama", "Villavicencio", 400_000_000)] };
+    const r = masEconomicos(c2 as never, "Villavicencio y Bogotá");
+    expect(r.opciones.filter((o) => o.ciudad === "Villavicencio").map((o) => o.proyecto)).toEqual(["Llano Kristal", "Marama"]);
+    expect(r.opciones.filter((o) => o.ciudad === "Bogotá D.C.")).toHaveLength(2);
+    expect(r.resumen.find((x) => x.ciudad === "Villavicencio")).toMatchObject({ proyectos: 2, desdePesos: 315_000_000 });
+    expect(r.sinProyectos).toEqual([]);
+    // una sola ciudad sigue como siempre: las 3 más económicas de esa ciudad
+    expect(masEconomicos(c2 as never, "Bogotá").opciones).toHaveLength(3);
+  });
+
+  it("una ciudad sin proyectos queda marcada para decirlo con honestidad, y solo esa", () => {
+    const t = (proyecto: string, ciudad: string, valor: number) => ({ proyecto, ciudad, area: "60", meses: 30, valor, pctMin: 20, segmento: "No VIS" });
+    const c3 = { ...cat, tipologias: [t("Bogotá 1", "Bogotá D.C.", 149_000_000), t("Caro", "Cali", 300_000_000)].map((x) => (x.proyecto === "Caro" ? { ...x, pctMin: 60 } : x)) };
+    const r = masEconomicos(c3 as never, "Cali y Bogotá");
+    expect(r.sinProyectos).toEqual(["Cali"]); // solo hay uno y pide más del 30 % de inicial: no se cotiza
+    expect(r.opciones.map((o) => o.proyecto)).toEqual(["Bogotá 1"]);
+  });
+
   it("sin ciudad dicha usa todo el catálogo", () => {
     const r = masEconomicos(cat, "");
     expect(r.sinCiudad).toBe(true);

@@ -480,6 +480,18 @@ export function crmApp(): Hono<Vars> {
     const r = await aplicarEnOportunidad(c.env, String(f["tarea"] ?? ""), { nota: String(f["nota"] ?? ""), tareaSiguiente: String(f["tarea_siguiente"] ?? ""), fecha: String(f["fecha"] ?? ""), prioridad: String(f["prioridad"] ?? ""), copiar, cerrarVencidas: String(f["cerrar_vencidas"] ?? "") === "1" });
     return c.html(tarjetaResultadoOp(r, copiar));
   });
+  app.post("/oportunidades/etapa-form", async (c) => {
+    const { formularioEtapa } = await import("./crm-oportunidades.local");
+    const f = await c.req.parseBody();
+    return c.html(await formularioEtapa(c.env, String(f["tarea"] ?? "")));
+  });
+  app.post("/oportunidades/etapa-hecho", async (c) => {
+    const { aplicarEtapa, tarjetaResultadoEtapa } = await import("./crm-oportunidades.local");
+    const f = await c.req.parseBody();
+    const plano: Record<string, string> = {};
+    for (const [k, v] of Object.entries(f)) if (typeof v === "string") plano[k] = v;
+    return c.html(tarjetaResultadoEtapa(await aplicarEtapa(c.env, plano["tarea"] ?? "", plano)));
+  });
   app.post("/oportunidades/completar", async (c) => {
     const { completarTareaOp } = await import("./crm-oportunidades.local");
     const f = await c.req.parseBody();

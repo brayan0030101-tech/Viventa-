@@ -634,3 +634,51 @@ export async function tareasAbiertasDeDeal(env: Env, dealId: string, f: FetchFn 
     .map((r) => ({ id: String(r["id"] ?? ""), asunto: String(r["Subject"] ?? ""), vence: String(r["Due_Date"] ?? ""), estado: String(r["Status"] ?? ""), ownerId: refId(r["Owner"]) }))
     .filter((t) => idValido(t.id) && !ESTADOS_HECHOS.includes(t.estado));
 }
+
+export interface CampoTransicionDeal {
+  api: string;
+  etiqueta: string;
+  tipo: string;
+  obligatorio: boolean;
+  opciones: string[];
+}
+export interface TransicionDeal {
+  id: string;
+  nombre: string;
+  destino: string;
+  campos: CampoTransicionDeal[];
+}
+
+/** Transiciones del proceso de una oportunidad (dependen de su etapa actual). */
+export async function transicionesDeDeal(env: Env, dealId: string, f: FetchFn = fetch, now = Date.now()): Promise<TransicionDeal[]> {
+  if (!idValido(dealId)) throw new ZohoError("Oportunidad no válida.");
+  const j = (await llamar(env, `/Deals/${dealId}/actions/blueprint`, {}, f, now)) as {
+    blueprint?: { transitions?: Array<{ id?: string; name?: string; next_field_value?: string; criteria_matched?: boolean; fields?: Array<Record<string, unknown>> }> };
+  };
+  return (j.blueprint?.transitions ?? []).filter((t) => t.criteria_matched !== false).map((t) => ({
+    id: String(t.id ?? ""),
+    nombre: String(t.name ?? ""),
+    destino: String(t.next_field_value ?? ""),
+    campos: (t.fields ?? []).map((c) => {
+      const pl = (c["pick_list_values"] as Array<{ display_value?: string; actual_value?: string }> | undefined) ?? [];
+      return {
+        api: String(c["api_name"] ?? ""),
+        etiqueta: String(c["display_label"] ?? c["field_label"] ?? c["api_name"] ?? ""),
+        tipo: String(c["data_type"] ?? ""),
+        obligatorio: c["mandatory"] === true,
+        opciones: pl.map((p) => String(p.actual_value ?? p.display_value ?? "")).filter(Boolean),
+      };
+    }),
+  }));
+}
+
+/** Ejecuta una transición de una oportunidad (solo si es de Maricela). */
+export async function ejecutarTransicionDeal(env: Env, deal: DealZoho, transicionId: string, datos: Record<string, string>, f: FetchFn = fetch, now = Date.now()): Promise<void> {
+  if (!idValido(deal.id) || !idValido(transicionId)) throw new ZohoError("Transición no válida.");
+  await exigirDealDeMaricela(env, deal, f, now);
+  const j = (await llamar(env, `/Deals/${deal.id}/actions/blueprint`, { method: "PUT", body: JSON.stringify({ blueprint: [{ transition_id: transicionId, data: datos }] }) }, f, now)) as {
+    data?: Array<{ status?: string; message?: string }>;
+  };
+  const r = j.data?.[0];
+  if (!r || r.status !== "success") throw new ZohoError(`Zoho no hizo el cambio de etapa: ${r?.message ?? "sin respuesta"}`);
+}
