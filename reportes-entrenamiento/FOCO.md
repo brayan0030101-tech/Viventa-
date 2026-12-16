@@ -3,7 +3,7 @@ Haz la ronda de la **tanda 5, piso 70** que indica el contador de abajo (Modo 1 
 Brayan autorizó explícitamente estas rondas (15 dic 2026, tras ver que el 15 dic cayó de 71 a ~60). Si no puedes hacerla, explica por qué en el reporte.
 
 ## Foco activo: TANDA 5, PISO 70 (autorizada por Brayan el 15 dic 2026)
-**Contador: la próxima ronda es la 2 de 5 de la tanda 5.** (Ronda 1 hecha el 15 dic: VC, 67/100, piso NO cumplido; la ronda 2 es SV.) (El agente, al terminar y subir el reporte, cambia el número; al terminar la 5 reemplaza este bloque por "## Sin foco activo" con una nota.)
+**Contador: la próxima ronda es la 3 de 5 de la tanda 5.** (Ronda 1: VC 67. Ronda 2: SV 63. La 3 repite SV.)
 **Objetivo: ninguna ronda bajo 70.** Brayan: "no podemos bajar de 70; todo igual o mejor que ayer".
 
 ### Receta fija (la de las rondas 72–76 del 14 dic), ÚNICOS cambios permitidos: presentarse como **Maricela** y el precio en una sola frase
@@ -18,4 +18,5 @@ Brayan autorizó explícitamente estas rondas (15 dic 2026, tras ver que el 15 d
 9. No calcular escenarios de financiación ni tablas (es del gestor de crédito tras el pago); solo lectura cualitativa.
 10. Cierre: dos horarios (máx. 2 ofertas), pide el correo ANTES de cerrar, "¿Confirmado?" en el mismo mensaje, sin preguntas nuevas tras la aceptación. Si piden "todo por escrito": resumen de 3 puntos en el chat + guía de devolución en PDF, sin repetir la llamada.
 11. Rondas impares VC, pares SV. Si una ronda sale bajo 70, repite el mismo producto y el reporte nombra el fallo y el paso de la receta saltado.
+12. **Secuencia que dio 76 (T4-3), obligatoria:** dolor (msgs 1-2) → precio con valor → reversa negativa si lo objeta → **"te doy una primera lectura honesta de tu caso, sin pagar todavía; ¿me dejas preguntarte unos datos en rangos?"** → estatus, ingresos, ahorro, Credit Score (uno por mensaje, ~msgs 5-9) → lectura + ciudad/tipo en Colombia → **la videollamada se propone NO antes del msg 10-11** → timeline, AUTHORITY, vivienda actual y deudas. Después de cada objeción: responder, confirmar que quedó clara y volver al motivador.
 Lee `MINIMO-70.md`, `MINIMO-65.md`, `MEJORAS-CALIDAD.md`, `REGLAS-DURAS.md`, `PLAYBOOK-MARATON.md` y el reporte anterior antes de practicar. Si la sesión del portal caducó: no insistas, deja el reporte y NO avances el contador.
