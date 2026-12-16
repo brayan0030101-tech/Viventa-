@@ -340,3 +340,9 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 220 | **"Todo por escrito antes de la llamada":** resumen de 3 puntos en el chat + guía de devolución en PDF; no exigir correo en ese momento | La cita se aceptó (refuerza #210) | pendiente | 1 | 2026-12-15 (M5) |
 
 (M5) = sesión manual 5 de 5 del 15 dic 2026 (SV Avanzado, 62/100, piso de 70 NO cumplido). Nuevas: 218 a 220. Sumaron +1: 1, 24, 26, 57, 175, 190, 206, 210, 212, 213, 215. Ninguna propuesta cambió de estado.
+
+| 221 | **Recuperar el dato de dinero bloqueado dos turnos después**, con utilidad y rangos ("¿ingresos más cerca de 3 mil, 5 mil o más? Solo para no llegarte con opciones que no encajan") | Error más costoso en T5-1 y en el 51 de hoy | pendiente | 2 | 2026-12-15 (T5-1) |
+| 222 | **Puerta emocional ("por si uno vuelve"):** "¿Eso qué tanto pesa? ¿Hay una fecha o es más un algún día?" (dolor + tiempo) | Evaluador: PAIN enterrado (T5-1) | pendiente | 1 | 2026-12-15 (T5-1) |
+| 223 | **Llamada en frío:** "tu número llegó por un anuncio donde pediste información; 5 minutos ahora o te llamo luego" (el origen del lead real no consta) | Funcionó (T5-1) | pendiente | 1 | 2026-12-15 (T5-1) |
+
+(T5-1) = ronda 1 de 5 de la tanda 5 (15 dic 2026, VC Avanzado, 67/100, piso de 70 NO cumplido por 3). Nuevas: 221 a 223. Sumaron +1: 1, 24, 26, 190, 206, 213, 215, 219. Ninguna propuesta cambió de estado.

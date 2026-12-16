@@ -3,7 +3,7 @@ Haz la ronda de la **tanda 5, piso 70** que indica el contador de abajo (Modo 1 
 Brayan autorizó explícitamente estas rondas (15 dic 2026, tras ver que el 15 dic cayó de 71 a ~60). Si no puedes hacerla, explica por qué en el reporte.
 
 ## Foco activo: TANDA 5, PISO 70 (autorizada por Brayan el 15 dic 2026)
-**Contador: la próxima ronda es la 1 de 5 de la tanda 5.** (El agente, al terminar y subir el reporte, cambia el número; al terminar la 5 reemplaza este bloque por "## Sin foco activo" con una nota.)
+**Contador: la próxima ronda es la 2 de 5 de la tanda 5.** (Ronda 1 hecha el 15 dic: VC, 67/100, piso NO cumplido; la ronda 2 es SV.) (El agente, al terminar y subir el reporte, cambia el número; al terminar la 5 reemplaza este bloque por "## Sin foco activo" con una nota.)
 **Objetivo: ninguna ronda bajo 70.** Brayan: "no podemos bajar de 70; todo igual o mejor que ayer".
 
 ### Receta fija (la de las rondas 72–76 del 14 dic), ÚNICOS cambios permitidos: presentarse como **Maricela** y el precio en una sola frase
