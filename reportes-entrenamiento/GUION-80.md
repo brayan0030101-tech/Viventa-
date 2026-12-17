@@ -41,3 +41,10 @@ Sale de leer las casillas del evaluador en 12 rondas del mismo día (3 sobre 80)
 - En el msg 10 sí o sí: "¿cuánto tienes para la inicial, más cerca de 10, 25 o 40 mil?" (un intento; si no, forma de pago).
 - Inmueble completo en dos mensajes: zona + nuevo/usado; después cuartos + precio tope + si es para vivir o arrendar + si ya vio alguno.
 - Con cliente D (cortante, impaciente): mensajes de dos frases.
+
+## Variante Vivecasa (tras una prueba en 76)
+- Msg 2, siempre: 20 años + "a diferencia de esas empresas / de llamar a la constructora, te ponemos varias lado a lado, miramos qué ha entregado cada una y te queda una persona hasta las llaves".
+- Nada de ahorro ni ingresos hasta haberle mostrado algo concreto (dos opciones tipo, ligadas a su motivador). Saltárselo suspende la sesión.
+- Preguntar "¿hoy tienes algo tuyo en Colombia, o este sería el primero?" junto con zona y tipo.
+- Autoridad incluye: "¿y allá en Colombia alguien tiene que verlo o dar su opinión?"
+- Al hablar de costos, ligar la cifra a su miedo, no dar solo la mecánica.
