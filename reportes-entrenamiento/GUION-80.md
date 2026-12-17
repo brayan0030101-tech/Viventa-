@@ -68,3 +68,18 @@ Sale de leer las casillas del evaluador en 12 rondas del mismo día (3 sobre 80)
 - Cuando nombre a alguien (mamá, hijos), una segunda pregunta de dolor sobre esa persona antes de seguir.
 - Ante "decido yo": "¿y hay alguien cuya opinión te pese, pareja o familia?"
 - Plazo con número: "¿en 1 año, en 2 o en 3 o más?"
+- Tras la ronda 20 (78, Perfilación 83 y Valor 60): el mensaje que propone la llamada lleva SIEMPRE antes la diferenciación atada a su miedo: "Si vas solo, te enteras de qué faltaba cuando el banco ya dijo que no; conmigo, que llevo esto con 20 años de Viventa detrás y tres bancos, lo sabes antes, y [su miedo] no pasa."
+
+## Versión 3, desde la ronda 22: orden del playbook oficial (leído de Paco, el asistente de procesos del portal, el 17 dic)
+1. Contrato modelo: "Hola, soy Maricela de Viventa. Esto nos toma unos 10-15 minutos: te hago unas preguntas de tu situación, sin compromiso, para ver si tenemos una solución que te funcione, y al final te digo exactamente qué haría en tu caso. ¿Está bien para ti?"
+2. Contexto: "¿Llevas mucho tiempo en [país]? ¿Allá eres ciudadano, residente u otro?"
+3. Trabajo: empleado o independiente, y hace cuánto.
+4. Ingresos en rango ("no necesito el número exacto, solo para ubicarme"); si bloquea, cuota cómoda.
+5. Deudas, incluidas las de Colombia, y "¿has tenido algún reporte en DataCrédito?".
+6. Motivación: vivir, arrendar o ambas + dolor por consecuencia.
+7. Ciudad o proyecto en mente, o explorando. 8. Plazo. 9. Quién decide y si alguien opina. 10. Score y algo para la inicial.
+11. Respaldo ANTES del precio: solo hacemos esto, 20 años, analizamos qué banco conviene al perfil; diferencial: sabemos qué pide cada banco a un colombiano afuera. Luego la cifra.
+12. Puente: "Tenemos un equipo inmobiliario que trabaja en paralelo con el crédito: mientras analizamos tu capacidad, ellos te muestran lo que encaja. ¿Te parece si los conecto?" + llamada con dos horarios.
+Si el cliente exige el precio antes, se le da a la segunda vez, con el respaldo delante, y se retoma el orden.
+
+**Por confirmar con Maricela:** Paco da 5 bancos (Bancolombia, Davivienda, Banco de Bogotá, Banco de Occidente, Banco Unión), el simulador dice 6 (suma Volve) y `member/config.local.ts` sustenta 3. Paco da la EVF en 40 USD; el repo, en 45.
