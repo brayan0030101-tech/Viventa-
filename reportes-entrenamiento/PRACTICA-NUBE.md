@@ -8,7 +8,8 @@ Brayan llama "ronda" a cada bloque de 5; en este repo ese bloque se llama **tand
 
 ## 0. Reglas que no se rompen
 - El repo es público: nunca escribas correos, contraseñas, llaves ni datos de clientes reales. Las credenciales
-  viven solo en variables de entorno (`VIVEHOME_USER`, `VIVEHOME_PASSWORD`) y el script no las imprime.
+  viven solo en variables de entorno del entorno "Default": `VST_EMAIL` y `VST_PASSWORD` (el acceso del Sales Trainer).
+  Solo si falta alguna de las dos, el script usa la pareja `VIVEHOME_USER` y `VIVEHOME_PASSWORD`. Nunca se imprimen.
 - Los reportes son propuestas: no cambies código, instrucciones ni ajustes del bot (`member/`, `src/`). Solo escribes en `reportes-entrenamiento/`.
 - No inventes resultados. Si algo falla, el reporte lo dice tal cual.
 - No califiques con estrellas ni envíes feedback en el portal.

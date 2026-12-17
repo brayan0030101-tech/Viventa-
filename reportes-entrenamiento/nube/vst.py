@@ -10,8 +10,8 @@ Uso (siempre en este orden):
   python3 vst.py shot /tmp/x.png  # captura de pantalla
   python3 vst.py stop             # cierra el navegador
 
-Credenciales: variables de entorno VST_EMAIL y VST_PASSWORD
-(si no existen, usa VIVEHOME_USER y VIVEHOME_PASSWORD). Nunca se imprimen ni se guardan en el repo.
+Credenciales: variables de entorno VST_EMAIL y VST_PASSWORD (las dos juntas).
+Solo si falta alguna de esas dos, usa la pareja VIVEHOME_USER y VIVEHOME_PASSWORD. Nunca se imprimen ni se guardan en el repo.
 La sesión del portal se guarda en ~/.vst-state.json (fuera del repo) para no iniciar sesión cada vez.
 """
 import argparse
@@ -34,8 +34,14 @@ def serve():
     from http.server import BaseHTTPRequestHandler, HTTPServer
     from playwright.sync_api import sync_playwright
 
-    email = os.environ.get("VST_EMAIL") or os.environ.get("VIVEHOME_USER")
-    password = os.environ.get("VST_PASSWORD") or os.environ.get("VIVEHOME_PASSWORD")
+    # Se usa la pareja completa: VST_* si existen las dos; si no, VIVEHOME_*. Nunca se mezclan.
+    if os.environ.get("VST_EMAIL") and os.environ.get("VST_PASSWORD"):
+        email, password, origen = os.environ["VST_EMAIL"], os.environ["VST_PASSWORD"], "VST_EMAIL/VST_PASSWORD"
+    else:
+        email = os.environ.get("VIVEHOME_USER")
+        password = os.environ.get("VIVEHOME_PASSWORD")
+        origen = "VIVEHOME_USER/VIVEHOME_PASSWORD"
+    print("credenciales desde " + origen, flush=True)
     if not email or not password:
         sys.exit("Faltan VST_EMAIL / VST_PASSWORD (o VIVEHOME_USER / VIVEHOME_PASSWORD) en el entorno.")
 

@@ -28,10 +28,12 @@ else
 fi
 
 echo "== 3. Credenciales (solo se comprueba que existan; no se muestran)"
-if [ -n "${VST_EMAIL:-${VIVEHOME_USER:-}}" ] && [ -n "${VST_PASSWORD:-${VIVEHOME_PASSWORD:-}}" ]; then
-  echo "credenciales: presentes"
+if [ -n "${VST_EMAIL:-}" ] && [ -n "${VST_PASSWORD:-}" ]; then
+  echo "credenciales: presentes (VST_EMAIL/VST_PASSWORD)"
+elif [ -n "${VIVEHOME_USER:-}" ] && [ -n "${VIVEHOME_PASSWORD:-}" ]; then
+  echo "credenciales: presentes (VIVEHOME_USER/VIVEHOME_PASSWORD, respaldo; el portal ya las rechazó una vez)"
 else
-  echo "FALTAN credenciales: el entorno debe tener VIVEHOME_USER y VIVEHOME_PASSWORD (o VST_EMAIL y VST_PASSWORD)."
+  echo "FALTAN credenciales: el entorno debe tener VST_EMAIL y VST_PASSWORD."
 fi
 
 echo "== 4. Acceso al portal"
