@@ -42,3 +42,8 @@ Lee `MEJORAS-CALIDAD.md` antes de practicar: apunta a Perfilación (50% del punt
 
 ## MÍNIMO 65 (máxima prioridad, manda sobre pisos anteriores)
 Lee `MINIMO-65.md` antes del primer mensaje: piso 65 en cada ronda, receta fija y lista de fallos de las rondas 3 a 5 de la tanda 2.
+
+## Práctica en la nube (desde el 17 dic 2026)
+Las tandas automáticas corren en la nube dos veces al día (5:00 a. m. y 12:00 m., hora de Colombia), 5 prácticas cada una.
+El procedimiento completo está en `PRACTICA-NUBE.md`; la lista viva de errores en `ERRORES-Y-CORRECCIONES.md`
+y los puntajes por tanda en `HISTORIAL-TANDAS.md`. El script que maneja el portal está en `nube/vst.py`.
