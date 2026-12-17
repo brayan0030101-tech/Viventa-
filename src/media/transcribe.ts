@@ -46,8 +46,10 @@ export async function transcribeAudio(
     // the Cloudflare Workers AI docs), NOT a raw byte array. nodejs_compat is
     // enabled (see wrangler.toml) so Buffer is available.
     const base64 = Buffer.from(buffer).toString("base64");
+    // Idioma fijado en español: sin esto Whisper adivina y a veces «oye» coreano o árabe en un audio en español.
     const result = await env.AI!.run("@cf/openai/whisper-large-v3-turbo" as any, {
       audio: base64,
+      language: "es",
     } as any);
     return (((result as any).text ?? "") as string).trim();
   };
@@ -56,7 +58,7 @@ export async function transcribeAudio(
     const contentType = /mp4|m4a|aac|mpeg4/i.test(mime) ? "audio/mp4" : mime;
     const result: any = await env.AI!.run("@cf/deepgram/nova-3" as any, {
       audio: { body: new Response(buffer).body, contentType },
-      detect_language: true,
+      language: "es",
       punctuate: true,
       smart_format: true,
     } as any);
@@ -72,6 +74,11 @@ export async function transcribeAudio(
     for (const [nombre, intentar] of orden) {
       try {
         const text = await intentar();
+        // Un audio de un cliente hispano jamás sale en coreano/chino/árabe/cirílico: es una transcripción equivocada → se prueba la otra vía.
+        if (text && esEscrituraAjena(text)) {
+          console.warn(`[transcribe] ${nombre} devolvió texto en otro alfabeto — probando alternativa`);
+          continue;
+        }
         if (text) return { text };
         console.warn(`[transcribe] Workers AI (${nombre}) devolvió texto vacío — probando alternativa`);
       } catch (e) {
@@ -110,4 +117,12 @@ export async function transcribeAudio(
   throw new Error(
     "sin vía de transcripción: ni binding [ai] (Workers AI) ni OPENAI_API_KEY — agrega el bloque [ai] a wrangler.toml y redeploy",
   );
+}
+
+/** ¿El texto está sobre todo en un alfabeto que no es el latino (coreano, chino, árabe, cirílico…)? */
+export function esEscrituraAjena(texto: string): boolean {
+  const letras = texto.match(/\p{L}/gu) ?? [];
+  if (letras.length === 0) return false;
+  const latinas = letras.filter((c) => /\p{Script=Latin}/u.test(c)).length;
+  return latinas / letras.length < 0.5;
 }

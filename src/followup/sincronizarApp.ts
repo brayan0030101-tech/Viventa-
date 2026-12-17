@@ -7,6 +7,7 @@
  * 15 dic 2026: YCloud dejó de aceptar la LISTA de mensajes (GET /whatsapp/messages → 405) y esto se quedó parado desde el 14 dic 12:15 UTC (57 mensajes
  * atascados; los audios de Maricela nunca aparecían). Ahora se pide cada mensaje por su wamid (GET /whatsapp/messages/{wamid}, que sí funciona).
  */
+import { SettingsRepo } from "../db/settings";
 import type { Env } from "../env";
 import { Db } from "../db/client";
 import { MessagesRepo } from "../db/messages";
@@ -69,9 +70,12 @@ export async function runSincronizarApp(env: Env, now = Date.now(), f: typeof fe
       try {
         const link = m.audio?.link;
         const audioId = m.audio?.id ?? (link ? /\/download\/([^/?]+)/.exec(link)?.[1] : undefined) ?? p.wamid;
+        const diag = { claves: Object.keys(m), audio: m.audio ? Object.keys(m.audio) : null, tieneLink: !!link, tipo: m.type };
+        if (!link) await new SettingsRepo(db).set("sync_audio_diag", JSON.stringify({ ...diag, cuando: new Date(now).toISOString(), paso: "sin enlace" })).catch(() => {});
         if (link) {
           if (!origin) origin = await (await import("../lib/self-origin")).selfOrigin(env);
           const url = await signedMediaUrl(audioId, env, origin, link);
+          if (!url) await new SettingsRepo(db).set("sync_audio_diag", JSON.stringify({ ...diag, cuando: new Date(now).toISOString(), paso: "sin url firmada" })).catch(() => {});
           if (url) {
             const { transcribeAudio } = await import("../media/transcribe");
             const r = await transcribeAudio(url, env);
@@ -80,6 +84,7 @@ export async function runSincronizarApp(env: Env, now = Date.now(), f: typeof fe
         }
       } catch (e) {
         console.error("[sincronizar-app] audio:", e instanceof Error ? e.message : e);
+        await new SettingsRepo(db).set("sync_audio_diag", JSON.stringify({ paso: "error", error: e instanceof Error ? e.message.slice(0, 300) : String(e), cuando: new Date(now).toISOString() })).catch(() => {});
       }
     } else {
       const t = m.text as { body?: string } | string | undefined;
