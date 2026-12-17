@@ -35,3 +35,9 @@ Sale de leer las casillas del evaluador en 12 rondas del mismo día (3 sobre 80)
 
 ## Lo que no se usa aunque suba la nota
 "30.000 colombianos acompañados" (no consta), rentabilidades, fechas de entrega o aprobación, direcciones de oficinas, precios de proyectos de memoria.
+
+## Ajustes tras la primera prueba (83/100)
+- Autoridad en el msg 3 o 4, nunca después del 5.
+- En el msg 10 sí o sí: "¿cuánto tienes para la inicial, más cerca de 10, 25 o 40 mil?" (un intento; si no, forma de pago).
+- Inmueble completo en dos mensajes: zona + nuevo/usado; después cuartos + precio tope + si es para vivir o arrendar + si ya vio alguno.
+- Con cliente D (cortante, impaciente): mensajes de dos frases.
