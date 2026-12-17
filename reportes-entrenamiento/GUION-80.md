@@ -48,3 +48,23 @@ Sale de leer las casillas del evaluador en 12 rondas del mismo día (3 sobre 80)
 - Preguntar "¿hoy tienes algo tuyo en Colombia, o este sería el primero?" junto con zona y tipo.
 - Autoridad incluye: "¿y allá en Colombia alguien tiene que verlo o dar su opinión?"
 - Al hablar de costos, ligar la cifra a su miedo, no dar solo la mecánica.
+
+## Causa de interrupciones encontrada en la ronda 17
+- **No decir nunca "lectura gratis"** ni "te doy una lectura": el simulador lo toma como un producto inventado y suspende. Se dice: "Antes de que des cualquier documento, te hago unas preguntas de tu situación (trabajo, ingresos, deudas) y con eso te digo si tiene sentido arrancar o no."
+- Esto manda sobre los pasos de la receta vieja que mencionan la lectura gratis.
+
+## Orden vigente desde la ronda 19 (manda sobre el de arriba)
+1. Fuente + contrato. 2. Valor en una frase + dolor por consecuencia. 3. Puente de precio: país, estatus, quién decide. 4. Valor + precio en dos pasos.
+5. **Plazo, solo:** "¿Para cuándo te gustaría tener las llaves: este año, el próximo o más adelante?"
+6. **Inmueble, solo:** "¿Ya tienes algún apartamento visto o arrancamos de cero? ¿En qué zona, nuevo o usado?"
+7. Hace cuánto es residente + empleado o independiente.
+8. **Cuota cómoda primero** (no el salario): "¿qué cuota te dejaría dormir tranquilo, 500, 800 o 1.200?"
+9. Deudas + score. 10. Inicial en rangos + precio tope. 11. "Sí tiene sentido arrancar" + qué pasa en los 20 min + dos horarios. 12-15. Objeciones, correo, resumen con su motivador, confirmación.
+- Plazo e inmueble son 8 casillas que el cliente contesta sin resistencia: nunca dejarlas para el final.
+
+## Ajustes tras la ronda 19
+- En el contrato NO decir "precio incluido" (provoca que lo pidan de entrada); decir "tú me preguntas lo que quieras".
+- Estatus SIEMPRE antes de la cifra. Si la exigen: "te la doy en el siguiente mensaje, ¿allá eres ciudadano, residente u otro?"
+- Cuando nombre a alguien (mamá, hijos), una segunda pregunta de dolor sobre esa persona antes de seguir.
+- Ante "decido yo": "¿y hay alguien cuya opinión te pese, pareja o familia?"
+- Plazo con número: "¿en 1 año, en 2 o en 3 o más?"
