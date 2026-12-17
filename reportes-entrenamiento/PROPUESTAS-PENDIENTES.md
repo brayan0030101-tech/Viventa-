@@ -7,7 +7,7 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 | 1 | Añadir al guion: estatus migratorio, Credit Score, cuota inicial y decisor | pendiente | 43 | 2026-12-15 (T4-7) |
 | 2 | Respuesta corta a "¿qué hacen que no haga el banco?" | pendiente | 20 | 2026-12-14 (T3-10) |
 | 3 | Decidir si el bot da el precio con valor ante cliente directo (si lo piden 2 veces, el simulador suspende la sesión) | pendiente | 41 | 2026-12-14 (T4-6) |
-| 4 | Contrato de apertura en 1–2 líneas | pendiente | 40 | 2026-12-14 (T4-6) |
+| 4 | Contrato de apertura en 1–2 líneas | pendiente | 41 | 2026-12-17 |
 | 5 | Explicar el modelo de pago (SV/EVF) antes de la videollamada a leads de campaña (choca con regla 3 y comodín) | pendiente | 7 | 2026-12-13 (s14) |
 | 6 | Preguntar vivienda actual (arrienda/propia, cuánto paga) | pendiente | 34 | 2026-12-14 (T4-6) |
 | 7 | Preguntar "¿por qué ahora y no antes?" tras el motivo del cliente | pendiente | 6 | 2026-12-14 (T4-6) |
@@ -341,13 +341,20 @@ Estado: pendiente · autorizada · aplicada · descartada. Solo Brayan autoriza.
 
 (M5) = sesión manual 5 de 5 del 15 dic 2026 (SV Avanzado, 62/100, piso de 70 NO cumplido). Nuevas: 218 a 220. Sumaron +1: 1, 24, 26, 57, 175, 190, 206, 210, 212, 213, 215. Ninguna propuesta cambió de estado.
 
-| 221 | **Recuperar el dato de dinero bloqueado dos turnos después**, con utilidad y rangos ("¿ingresos más cerca de 3 mil, 5 mil o más? Solo para no llegarte con opciones que no encajan") | Error más costoso en T5-1 y en el 51 de hoy | pendiente | 3 | 2026-12-16 |
+| 221 | **Recuperar el dato de dinero bloqueado dos turnos después**, con utilidad y rangos ("¿ingresos más cerca de 3 mil, 5 mil o más? Solo para no llegarte con opciones que no encajan") | Error más costoso en T5-1 y en el 51 de hoy | pendiente | 4 | 2026-12-17 |
 | 222 | **Puerta emocional ("por si uno vuelve"):** "¿Eso qué tanto pesa? ¿Hay una fecha o es más un algún día?" (dolor + tiempo) | Evaluador: PAIN enterrado (T5-1) | pendiente | 1 | 2026-12-15 (T5-1) |
 | 223 | **Llamada en frío:** "tu número llegó por un anuncio donde pediste información; 5 minutos ahora o te llamo luego" (el origen del lead real no consta) | Funcionó (T5-1) | pendiente | 1 | 2026-12-15 (T5-1) |
 
 (T5-1) = ronda 1 de 5 de la tanda 5 (15 dic 2026, VC Avanzado, 67/100, piso de 70 NO cumplido por 3). Nuevas: 221 a 223. Sumaron +1: 1, 24, 26, 190, 206, 213, 215, 219. Ninguna propuesta cambió de estado.
 
-| 224 | **Cuota inicial bloqueada: preguntar preferencia, no cifra:** "No necesito el número. Hay proyectos listos, que piden más inicial de una vez, y proyectos en obra, donde la inicial se paga por cuotas. ¿Cuál de las dos te queda más cómoda?" | Corrección nº 1 del evaluador (16 dic, VC 79) | pendiente | 1 | 2026-12-16 |
+| 224 | **Cuota inicial bloqueada: preguntar preferencia, no cifra:** "No necesito el número. Hay proyectos listos, que piden más inicial de una vez, y proyectos en obra, donde la inicial se paga por cuotas. ¿Cuál de las dos te queda más cómoda?" | Corrección nº 1 del evaluador (16 dic, VC 79) | pendiente | 2 | 2026-12-17 |
 | 225 | **Unificar la duración de la videollamada:** la receta de práctica ofrece 20 min y el bot ofrece 30 min (regla 15). Decide Brayan o Maricela | Choque detectado el 16 dic | pendiente | 1 | 2026-12-16 |
 
 (16 dic) = ronda automática, VC Avanzado, 79/100, piso de 70 CUMPLIDO. Nuevas: 224 y 225. Sumaron +1: 57, 168, 213, 215, 216, 221. Ninguna propuesta cambió de estado.
+
+| 226 | **Perfilar el inmueble completo:** zona, nuevo o usado, cuartos, precio tope, si ya vio alguno | Casilla "vivienda" en 0-2/4 en varias rondas | pendiente | 5 | 2026-12-17 |
+| 227 | **"¿No es mejor saber si califico antes de pagar?":** responder con los dos pasos (estudio de 45 primero, el resto solo si califica y quiere) | Responder con otra pregunta rompió la conversación (choca con regla 3) | pendiente | 3 | 2026-12-17 |
+| 228 | **Ingreso bloqueado → cuota cómoda:** "No necesito tu salario: ¿qué cuota al mes te dejaría dormir tranquilo?" | Repetir la pregunta de ingresos sacó 1/5 en Budget | pendiente | 5 | 2026-12-17 |
+| 229 | **Mensaje listo para reenviar a la pareja desconfiada**, 3 líneas que validen su duda e inviten a la videollamada | Destrabó la cita | pendiente | 2 | 2026-12-17 |
+
+(17 dic) = 16 rondas Avanzado (promedio 75,3; 4 sobre 80). Nuevas: 226 a 229. Sumaron +1: 4, 221, 224. Ninguna propuesta cambió de estado.
