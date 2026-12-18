@@ -47,6 +47,8 @@ if re.search(r"jueves|s[aá]bado", m) and not re.search(r"prefieres|te queda mej
     if st.get("producto") == "SV": req += ["cuota", "score", "inmueble"]
     falta = [c for c in req if c not in casillas]
     if falta: fallas.append("R9 no se propone la cita todavía: faltan " + ", ".join(falta) + ". (inmueble = ciudad, tipo y rango de precio; estatus = ciudadano/residente/otro, no basta el país; propiedad = si ya tiene algo en Colombia)")
+if st.get("producto") == "VC" and re.search(r"rionegro|la estrella", m) and st.get("zona_flexible") != "1":
+    fallas.append("R20 en VC no se ofrecen Rionegro/La Estrella sin antes preguntar el criterio de zona ('¿es el lugar en sí o lo que hay alrededor?') y confirmar con --set zona_flexible=1: ofrecer zonas lejanas a quien pidió una zona concreta interrumpe la ronda (B5).")
 pri = (st.get("ultimo") or "")
 if pri and m[:25] == pri: fallas.append("R10 empieza igual que el mensaje anterior.")
 if len(msg) > 460: avisos.append(f"R11 largo ({len(msg)} caracteres): recortar a lo esencial.")
