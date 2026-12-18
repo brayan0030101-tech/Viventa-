@@ -51,3 +51,12 @@ Dar precio con pocos datos · responder una objeción solo con una pregunta · d
 
 ## Cómo se mide si v4 mejora
 5 rondas Avanzado chat, alternando SV/VC. Se compara contra el bloque v3 (promedio 72,5; PAIN 3–5/8; 6 de 10 con interrupción). v4 "mejora" si: promedio ≥ 76 **y** ≤ 1 interrupción en 5 rondas **y** PAIN ≥ 6/8 en al menos 3. Si no, se reporta sin maquillar.
+
+---
+## Añadido v4.2 (18 dic 2026, tras 5 rondas de prueba de v4)
+1. **Checklist de 3 preguntas cortas, explícitas y por separado, SIEMPRE antes de proponer cita, aunque el cliente se enfríe con el dinero:** plazo ("¿para cuándo?"), vivienda actual/propiedad ("¿arriendas o tienes algo, aquí o allá?" y, si no tiene, ciudad, tipo y rango de precio del inmueble que busca) y decisor ("¿decides solo o alguien opina?"). En la ronda 4 las tres quedaron en 0/4, 0/4 y 2/5 y costaron ~10 puntos.
+2. **Estatus en las primeras 2–3 preguntas, antes del presupuesto** (la ronda 5 perdió 2 de 4 por preguntarlo tarde y sin contexto).
+3. **Si piden detalle del servicio, lista numerada concreta ANTES de cualquier pregunta emocional** (la ronda 3 se interrumpió por no hacerlo).
+4. **No repetir una pregunta ya hecha;** no condicionar el precio a "el próximo mensaje".
+5. **Las casillas del verificador se marcan SOLO cuando el cliente las contestó.**
+6. Pedir también la cuota inicial disponible (rango) y el rango de precio del inmueble antes de cerrar (BUDGET 4/5 → 5/5).
