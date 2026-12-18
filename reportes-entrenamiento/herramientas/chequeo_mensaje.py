@@ -44,9 +44,9 @@ if st.get("objecion_confianza") == "1" and re.search(r"zona|cuartos|nuevo o usad
     fallas.append("R8 hay una objeción de confianza abierta: se cierra con una prueba verificable antes de seguir o agendar.")
 if re.search(r"jueves|s[aá]bado", m) and not re.search(r"prefieres|te queda mejor|cu[aá]l", m) is None or re.search(r"jueves.{0,40}s[aá]bado|s[aá]bado.{0,40}jueves", m):
     req = ["motivo", "dolor", "estatus", "propiedad", "decisor", "plazo"]
-    if st.get("producto") == "SV": req += ["cuota", "score"]
+    if st.get("producto") == "SV": req += ["cuota", "score", "inmueble"]
     falta = [c for c in req if c not in casillas]
-    if falta: fallas.append("R9 no se propone la cita todavía: faltan " + ", ".join(falta) + ". (estatus = ciudadano/residente/otro, no basta el país; propiedad = si ya tiene algo en Colombia)")
+    if falta: fallas.append("R9 no se propone la cita todavía: faltan " + ", ".join(falta) + ". (inmueble = ciudad, tipo y rango de precio; estatus = ciudadano/residente/otro, no basta el país; propiedad = si ya tiene algo en Colombia)")
 pri = (st.get("ultimo") or "")
 if pri and m[:25] == pri: fallas.append("R10 empieza igual que el mensaje anterior.")
 if len(msg) > 460: avisos.append(f"R11 largo ({len(msg)} caracteres): recortar a lo esencial.")
@@ -55,8 +55,8 @@ pal = lambda t: {w for w in re.findall(r"[a-záéíóúñ]{5,}", t.lower()) if w
 if cli and not (pal(cli) & pal(msg)): avisos.append("R12 no usa ninguna palabra del cliente: personalizar con algo que él dijo.")
 if st.get("producto") == "VC" and "motivador" not in casillas and re.search(r"millones|arrancan|proyectos? en|desde \d+|precio", m):
     fallas.append("R15 en VC no se nombran proyectos ni precios de inmuebles hasta profundizar el motivador (para quién y por qué): el simulador interrumpe la ronda.")
-if int(st.get("n", "0")) == 0 and not (re.search(r"\d+ minutos|\d+ min", m) and re.search(r"me dices|dime que no|sin compromiso|si no te sirve", m)):
-    fallas.append("R16 el mensaje 1 debe tener el contrato completo: minutos con número (ej. 5 minutos), para qué, y salida digna (si no te sirve, me lo dices).")
+if int(st.get("n", "0")) == 0 and not (re.search(r"\d+ minutos|\d+ min", m) and re.search(r"me dices|dime que no", m) and re.search(r"videollamada", m) and re.search(r"gratis", m)):
+    fallas.append("R16 contrato completo en el mensaje 1 (como en MODELO-83): N minutos + preguntas + opinión honesta gratis + si tiene camino te propongo una videollamada de 20 + si no, me dices que no y listo.")
 if re.search(r"no hay af[aá]n|en alg[uú]n momento|no s[eé] cu[aá]ndo", (cli or "").lower()) and not re.search(r"qu[eé] (har[ií]a|pasa|ser[ií]a)|qu[eé] te (har[ií]a|hace|mueve)|qu[eé] tendr[ií]a que pasar", m):
     avisos.append("R17 el cliente dijo 'no hay afán': pregunta qué ancla o haría urgente el plazo antes de aceptarlo.")
 n = int(st.get("n", "0")) + 1
