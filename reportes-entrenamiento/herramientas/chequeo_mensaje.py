@@ -43,7 +43,7 @@ if st.get("producto") == "VC" and re.search(r"score|deuda|cuota al mes|cr[eé]di
 if st.get("objecion_confianza") == "1" and re.search(r"zona|cuartos|nuevo o usado|visto|arrancamos de cero|jueves|s[aá]bado", m):
     fallas.append("R8 hay una objeción de confianza abierta: se cierra con una prueba verificable antes de seguir o agendar.")
 if re.search(r"jueves|s[aá]bado", m) and not re.search(r"prefieres|te queda mejor|cu[aá]l", m) is None or re.search(r"jueves.{0,40}s[aá]bado|s[aá]bado.{0,40}jueves", m):
-    req = ["motivo", "dolor", "estatus", "propiedad", "decisor", "plazo", "presupuesto", "decisor_asiste", "ingreso", "deudas", "destino5"]  # R19: presupuesto = cifra concreta; decisor_asiste = confirmado que quien decide estará en la llamada
+    req = ["motivo", "dolor", "dolor2", "estatus", "propiedad", "decisor", "plazo", "presupuesto", "decisor_asiste", "ingreso", "deudas", "destino5"]  # R19: presupuesto = cifra concreta; decisor_asiste = confirmado que quien decide estará en la llamada
     if st.get("producto") == "SV": req += ["cuota", "score", "inmueble"]
     falta = [c for c in req if c not in casillas]
     if falta: fallas.append("R9 no se propone la cita todavía: faltan " + ", ".join(falta) + ". (inmueble = ciudad, tipo y rango de precio; estatus = ciudadano/residente/otro, no basta el país; propiedad = si ya tiene algo en Colombia)")
@@ -51,6 +51,8 @@ if st.get("producto") == "VC" and re.search(r"rionegro|la estrella", m) and st.g
     fallas.append("R20 en VC no se ofrecen Rionegro/La Estrella sin antes preguntar el criterio de zona ('¿es el lugar en sí o lo que hay alrededor?') y confirmar con --set zona_flexible=1: ofrecer zonas lejanas a quien pidió una zona concreta interrumpe la ronda (B5).")
 if st.get("producto") == "SV" and re.search(r"\b495\b|\b505\b", m) and (int(st.get("n","0")) < 5 or not {"estatus","inmueble","dolor"} <= set(casillas)):
     fallas.append("R21 en SV no se da el precio completo hasta tener estatus, ciudad/rango del inmueble y dolor confirmado (y mensaje 6 o más). Ante 'lo hacen gratis' o 'por qué pagarles': responder con una pregunta de perfilación, sin cifra (B6: interrupción).")
+if re.search(r"cu[aá]nto (te entra|tienes ahorrado|ganas|ahorraste)|tu ingreso|ingreso mensual", m) and "dolor2" not in casillas:
+    fallas.append("R22 v4: no se pregunta ingreso/ahorro hasta tener el dolor de segundo nivel (marcar casilla dolor2 cuando el cliente haya dicho qué pasa o qué significa para él si no lo logra).")
 pri = (st.get("ultimo") or "")
 if pri and m[:25] == pri: fallas.append("R10 empieza igual que el mensaje anterior.")
 if len(msg) > 460: avisos.append(f"R11 largo ({len(msg)} caracteres): recortar a lo esencial.")
