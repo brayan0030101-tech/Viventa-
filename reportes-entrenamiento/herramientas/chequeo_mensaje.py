@@ -53,6 +53,12 @@ if len(msg) > 460: avisos.append(f"R11 largo ({len(msg)} caracteres): recortar a
 stop = set("que para pero como esto esta este eso porque donde cuando sobre entre desde hasta tengo tiene tienes quiero solo puedo puede ellos ella aqui allá usted ustedes todo nada mucho algo algun alguna ya muy mas más cuánto cuanto".split())
 pal = lambda t: {w for w in re.findall(r"[a-záéíóúñ]{5,}", t.lower()) if w not in stop}
 if cli and not (pal(cli) & pal(msg)): avisos.append("R12 no usa ninguna palabra del cliente: personalizar con algo que él dijo.")
+if st.get("producto") == "VC" and "motivador" not in casillas and re.search(r"millones|arrancan|proyectos? en|desde \d+|precio", m):
+    fallas.append("R15 en VC no se nombran proyectos ni precios de inmuebles hasta profundizar el motivador (para quién y por qué): el simulador interrumpe la ronda.")
+if int(st.get("n", "0")) == 0 and not (re.search(r"\d+ minutos|\d+ min", m) and re.search(r"me dices|dime que no|sin compromiso|si no te sirve", m)):
+    fallas.append("R16 el mensaje 1 debe tener el contrato completo: minutos con número (ej. 5 minutos), para qué, y salida digna (si no te sirve, me lo dices).")
+if re.search(r"no hay af[aá]n|en alg[uú]n momento|no s[eé] cu[aá]ndo", (cli or "").lower()) and not re.search(r"qu[eé] (har[ií]a|pasa|ser[ií]a)|qu[eé] te (har[ií]a|hace|mueve)|qu[eé] tendr[ií]a que pasar", m):
+    avisos.append("R17 el cliente dijo 'no hay afán': pregunta qué ancla o haría urgente el plazo antes de aceptarlo.")
 n = int(st.get("n", "0")) + 1
 if re.search(r"qu[eé] pasa si|lo m[aá]s duro|qu[eé] te preocupa|qu[eé] te cuesta|si no se logra|qu[eé] significa|c[oó]mo te afecta|si sigue as[ií]", m):
     st["pain_n"] = str(n)
