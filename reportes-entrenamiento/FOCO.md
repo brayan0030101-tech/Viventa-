@@ -53,3 +53,13 @@ Dar la cifra sin saber estatus · contestar una pregunta directa con otra pregun
 ## 9. No se inventa
 Casos o testimonios, número de clientes ("30.000" no consta), rentabilidades, aprobaciones, plazos, precios de proyectos, direcciones, disponibilidad de proyectos fuera de la lista de arriba.
 **Pendiente de Maricela:** lista oficial de bancos, precio del estudio (repo 45, Paco 40), 2 o 3 casos reales autorizados.
+
+---
+## 10. Añadido v3 (17 dic, tras la prueba v2.1: 72, 76, 51, 79, 68)
+Los errores de conducta ya se frenan con `herramientas/chequeo_mensaje.py` (obligatorio antes de cada mensaje). La nota ahora se pierde por lo que falta:
+1. **PAIN antes que todo lo demás, aunque el cliente presione.** Si pide precio en el mensaje 2, se da el dato pero en el MISMO mensaje se abre el dolor: "¿qué pasa si en 3 años sigues sin tener ese apartamento?" Un PAIN abandonado en 3/8 cuesta hasta 5 puntos de Perfilación. Si el cliente lo esquiva, reformular una vez, con otra puerta (familia, plata que se va en arriendo, edad).
+2. **Regla de Oro con cliente que exige precio:** primero una pregunta de motivo mínima ("para qué lo quieres"), luego precio completo con qué cubre. No dar precio y luego preguntar el motivo.
+3. **"Ir directo al banco":** concederlo, luego la diferencia concreta (revisar antes, qué mover, más de una entidad), y pasar a perfilar sin repetir la defensa.
+4. **DISC visible:** si el cliente es analítico-escéptico, frases cortas, datos, "te lo muestro por escrito"; nombrar lo que valora ("veo que quieres números antes de decidir").
+5. **Casillas que hoy se olvidan:** cuota inicial disponible y rango de precio del inmueble (SV); en VC, estatus y vivienda actual (bloqueados en el verificador antes de proponer cita).
+6. **Cierre:** insistir en dos horarios de videollamada; el "te escribo el jueves" es el plan B, no el plan A.

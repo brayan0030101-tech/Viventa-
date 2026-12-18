@@ -36,7 +36,7 @@ for p in ["tres bancos", "cuántos bancos", "seis bancos", "6 bancos", "30.000",
 if re.search(r"no lo tengo|no te lo puedo afirmar|no lo s[eé]\b|no tengo ese dato|no te lo voy a inventar|no te lo invento|no tengo el dato|no te lo afirmo|no te lo puedo asegurar", m):
     if int(st.get("no_lo_tengo", 0)) >= 1: fallas.append("R5 'no lo tengo' ya se usó una vez en esta ronda: dar un hecho verificable o un plazo, no repetirlo.")
     else: st["no_lo_tengo"] = int(st.get("no_lo_tengo", 0)) + 1
-if re.search(r"\b495\b|\b450\b", m) and not (st.get("pais") == "1" and st.get("motivo") == "1"):
+if re.search(r"\b495\b|\b450\b", m) and not (st.get("pais") == "1" and (st.get("motivo") == "1" or st.get("cliente_eligio_cifra") == "1")):
     fallas.append("R6 cifra sin conocer país y motivo: primero el puente con la pregunta que falte.")
 if st.get("producto") == "VC" and re.search(r"score|deuda|cuota al mes|cr[eé]dito score", m):
     fallas.append("R7 en Vivecasa se es asesor inmobiliario: no se pregunta score, deudas ni cuota de crédito.")
@@ -53,6 +53,12 @@ if len(msg) > 460: avisos.append(f"R11 largo ({len(msg)} caracteres): recortar a
 stop = set("que para pero como esto esta este eso porque donde cuando sobre entre desde hasta tengo tiene tienes quiero solo puedo puede ellos ella aqui allá usted ustedes todo nada mucho algo algun alguna ya muy mas más cuánto cuanto".split())
 pal = lambda t: {w for w in re.findall(r"[a-záéíóúñ]{5,}", t.lower()) if w not in stop}
 if cli and not (pal(cli) & pal(msg)): avisos.append("R12 no usa ninguna palabra del cliente: personalizar con algo que él dijo.")
+n = int(st.get("n", "0")) + 1
+if re.search(r"qu[eé] pasa si|lo m[aá]s duro|qu[eé] te preocupa|qu[eé] te cuesta|si no se logra|qu[eé] significa|c[oó]mo te afecta|si sigue as[ií]", m):
+    st["pain_n"] = str(n)
+if n - int(st.get("pain_n", "0")) >= 4 and n >= 4: avisos.append("R13 llevas 4 mensajes sin pregunta de dolor (qué pasa si no se logra / lo más duro): PAIN vale 8 puntos.")
+if st.get("precio_dado") == "1" and "dolor" not in casillas and not re.search(r"qu[eé] pasa si|lo m[aá]s duro|qu[eé] te preocupa", m): avisos.append("R14 ya se dio el precio y falta el dolor: abre el dolor en este mensaje.")
+st["n"] = str(n)
 st["ultimo"] = m[:25]
 json.dump(st, open(path, "w", encoding="utf-8"), ensure_ascii=False)
 print("FALLA" if fallas else ("AVISO" if avisos else "OK"))
