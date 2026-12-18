@@ -49,6 +49,8 @@ if re.search(r"jueves|s[aá]bado", m) and not re.search(r"prefieres|te queda mej
     if falta: fallas.append("R9 no se propone la cita todavía: faltan " + ", ".join(falta) + ". (inmueble = ciudad, tipo y rango de precio; estatus = ciudadano/residente/otro, no basta el país; propiedad = si ya tiene algo en Colombia)")
 if st.get("producto") == "VC" and re.search(r"rionegro|la estrella", m) and st.get("zona_flexible") != "1":
     fallas.append("R20 en VC no se ofrecen Rionegro/La Estrella sin antes preguntar el criterio de zona ('¿es el lugar en sí o lo que hay alrededor?') y confirmar con --set zona_flexible=1: ofrecer zonas lejanas a quien pidió una zona concreta interrumpe la ronda (B5).")
+if st.get("producto") == "SV" and re.search(r"\b495\b|\b505\b", m) and (int(st.get("n","0")) < 5 or not {"estatus","inmueble","dolor"} <= set(casillas)):
+    fallas.append("R21 en SV no se da el precio completo hasta tener estatus, ciudad/rango del inmueble y dolor confirmado (y mensaje 6 o más). Ante 'lo hacen gratis' o 'por qué pagarles': responder con una pregunta de perfilación, sin cifra (B6: interrupción).")
 pri = (st.get("ultimo") or "")
 if pri and m[:25] == pri: fallas.append("R10 empieza igual que el mensaje anterior.")
 if len(msg) > 460: avisos.append(f"R11 largo ({len(msg)} caracteres): recortar a lo esencial.")
