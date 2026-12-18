@@ -26,10 +26,14 @@ Si bloquea ingresos o ahorro: no insistir, preguntar la cuota que le deja dormir
 La diferencia con ir solo o con la constructora se dice con lo que le pasó o teme: "la constructora te defiende su proyecto; nosotros te ayudamos a comparar antes de separar y cuando algo se atrase tienes a quién escribirle". Pedirle que ponga la vara: "si te mostrara solo uno, ¿qué tendría que tener para que tú y tu esposa dijeran sí?"
 Pruebas verificables: www.viventa.co · 20 años · oficinas en Miami, Nueva York, Nueva Jersey y Madrid · política de devolución por escrito.
 
-## 4. Precio (SV)
-Si lo piden antes de saber estatus y motivo: "Te la doy en el siguiente mensaje; para darte la que te aplica, ¿[estatus]?" A la segunda se da, con qué cubre:
+## 4. Precio (SV)  — corregido en v2.1 tras la prueba 1 (Regla de Oro 2/5)
+**La cifra NO se da hasta saber para qué lo quiere el cliente y haber hecho al menos una pregunta de dolor.** En la conversación modelo se dio en el mensaje 4, con el motivo ya conocido.
+Cuando la piden: primero el puente, que SIEMPRE incluye la pregunta del motivo ("la cifra te la doy en un momento, y quiero dártela sabiendo qué buscas: ¿qué te cambiaría tener ese lugar allá?"). Si insiste una segunda vez, se repite el puente con el dato nuevo que dijo, y en el mensaje siguiente a su respuesta sobre el motivo se da la cifra. La tercera vez que la piden se da sin condición.
+Cuando se da:
 "495 USD en total desde EE. UU. (505 € desde Europa), en dos pasos: 45 para saber si calificas y 450 solo si es que sí. Los 45 no se devuelven; si todas las entidades te niegan, vuelven 450; 14 días para retractarte."
 Vivecasa: asesoría y videollamada no se cobran; los 495 son solo si quiere que le consigan el crédito.
+**Quién decide:** si dice "yo decido", se repregunta una vez: "¿y hay alguien cuya opinión te pese, tu pareja, tus hermanos, tu mamá?"
+**Dolor:** tres preguntas, no dos: qué le cambia, qué pasa si no, y qué significa para él/ella (su mamá, su edad, el tiempo).
 
 ## 5. Datos verificados que se pueden usar (y su límite)
 Proyectos desde unos 228 hasta más de 1.100 millones COP en Bogotá, Cali, Barranquilla, Pereira, Cartagena, Manizales, Zipaquirá, Rionegro, La Estrella y Santa Marta. **En Medellín ciudad (Laureles, El Poblado, Envigado) NO está confirmado**: decir "en el área tenemos confirmados Rionegro y La Estrella; lo demás te lo reviso y si no hay, te lo digo".
