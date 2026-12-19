@@ -9,3 +9,4 @@ La tanda a superar es siempre la última fila completa. "Δ" = promedio de esta 
 | T7 | 16 dic | PC | 83 | 83 | 83 | | | | | Tono / Perfilación | En curso en el PC: la primera tanda de la nube completa esta fila con el reporte del día |
 | T8 | 19 dic | Nube (sesión de 10) | 82 | 72 | 83 | 76 | 73 | 77,9 | +1,7 vs T6 | Tono / Valor | 10 prácticas: 82, 72, 83, 76, 73, 78, 73, 79, 87, 76 (P6–P10 en la nota); 3 de 10 sobre 80; promedio de las 10 |
 | T9 | 19 dic | Nube (sesión de 10) | 79 | 83 | 83 | 79 | 84 | 79,5 | +1,6 vs T8 | Cierre / Valor | 10 prácticas: 79, 83, 83, 79, 84, 78, 63, 78, 84, 84 (P6–P10 en la nota); 5 de 10 sobre 80; promedio de las 10 |
+| T10 | 19 dic | Nube (sesión de 10) | 79 | 76 | 83 | 88 | 79 | 81,9 | +2,4 vs T9 | Tono / Valor | 10 prácticas: 79, 76, 83, 88, 79, 78, 84, 87, 83, 82 (P6–P10 en la nota); 6 de 10 sobre 80; promedio de las 10 |
