@@ -30,6 +30,8 @@ fi
 echo "== 3. Credenciales (solo se comprueba que existan; no se muestran)"
 if [ -n "${VST_EMAIL:-}" ] && [ -n "${VST_PASSWORD:-}" ]; then
   echo "credenciales: presentes (VST_EMAIL/VST_PASSWORD)"
+elif [ -n "${VTS_EMAIL:-}" ] && [ -n "${VTS_PASSWORD:-}" ]; then
+  echo "credenciales: presentes (VTS_EMAIL/VTS_PASSWORD, alias de VST_*)"
 elif [ -n "${VIVEHOME_USER:-}" ] && [ -n "${VIVEHOME_PASSWORD:-}" ]; then
   echo "credenciales: presentes (VIVEHOME_USER/VIVEHOME_PASSWORD, respaldo; el portal ya las rechazó una vez)"
 else

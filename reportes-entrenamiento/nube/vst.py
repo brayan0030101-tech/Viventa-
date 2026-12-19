@@ -37,6 +37,9 @@ def serve():
     # Se usa la pareja completa: VST_* si existen las dos; si no, VIVEHOME_*. Nunca se mezclan.
     if os.environ.get("VST_EMAIL") and os.environ.get("VST_PASSWORD"):
         email, password, origen = os.environ["VST_EMAIL"], os.environ["VST_PASSWORD"], "VST_EMAIL/VST_PASSWORD"
+    elif os.environ.get("VTS_EMAIL") and os.environ.get("VTS_PASSWORD"):
+        # Alias: el entorno real las llama VTS_* (letras invertidas).
+        email, password, origen = os.environ["VTS_EMAIL"], os.environ["VTS_PASSWORD"], "VTS_EMAIL/VTS_PASSWORD"
     else:
         email = os.environ.get("VIVEHOME_USER")
         password = os.environ.get("VIVEHOME_PASSWORD")
