@@ -7,11 +7,11 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 ## Abiertos (de más a menos costoso)
 | # | Error | Frase o acción correcta | Veces visto | Última vez | Prácticas sin repetirlo |
 |---|---|---|---|---|---|
-| E4 | AUTHORITY sin medir cuánto pesa la otra persona, o un tercero que opina sin plan | Tres pasos: quién más opina; si puede vetar ("si a ella no le gusta y a usted sí, ¿la compra sigue?"); cuándo incluirla ("¿va a estar en la videollamada?"). Aunque diga "decido solo": "¿alguien de su familia le va a opinar?" | 19 | 21 dic (T15-3 decisor tarde; T15-4 y T15-10 novia; T15-9) | 0 |
-| E27 | Vivienda actual o propiedad en Colombia sin preguntar — reabre C18 | Junto con el motivo, antes del mensaje 5: "¿ya tiene algo propio allá?" (en Ruta C también) | 2 | 21 dic (T15-2, T15-8; en T15-4, T15-6 y T15-10 el coach lo marcó pero sí se preguntó) | 2 |
-| E28 | Desglosar los 45 por separado, que suena a un segundo cobro — reabre C10 | Una sola frase: "un solo pago de 495; si todas lo niegan, le devolvemos 450"; si pregunta la diferencia: "queda escrito en el contrato" | 1 | 21 dic (T15-9) | 1 |
-| E29 | Cierre blando: aceptar "mándeme primero y luego vemos" sin cita | Mandar y amarrar en el mismo mensaje: "dejémosla apartada el jueves a las 7 o el sábado a las 10; si el material no lo convence, me escribe y la cancelamos" | 1 | 21 dic (T15-8) | 2 |
+| E30 | Dolor tocado y soltado: el cliente lo abre apenas y paso a precio o datos — reabre C29 | Un mensaje entero ahí, sin precio ni datos: parafraseo ("por si acaso… ¿por si acaso qué?"), contraste temporal o impacto ("si tuviera que volver mañana, ¿a dónde llegaría?"); si pide el precio: "ya se lo respondo" y primero la pregunta | 3 | 21 dic (T16-5, T16-8, T16-9; en T16-10 se hizo bien) | 1 |
+| E32 | Respaldo de Viventa solo en la apertura; no se usa cuando el cliente reta ("¿por qué no directo a la constructora?"). Valor, el área más baja (75,2) | Tres frases con datos verificados: más de 20 años; oficinas en Miami, Nueva York, Nueva Jersey y Madrid; entidades como Bancolombia, Davivienda y Occidente. Sin número de clientes | 1 | 21 dic (T16-10) | 0 |
+| E31 | Orden de los datos: estatus tarde, o score y deudas después de proponer la cita | Orden fijo: motivo → consecuencia → decisor y veto → vivienda propia → un bloque de dinero explicado antes → zona → plazo → proyectos → cita. Nada de datos después de la cita | 1 | 21 dic (T16-8) | 2 |
 | — | **Pendiente de aclarar con Maricela:** en Ruta C, ¿quien atiende vivienda pregunta estatus migratorio? T14-6 suspendió por perfil de crédito; T15-8 lo marcó como el error más costoso por no preguntarlo. Mientras tanto: estatus y vivienda propia sí (filtros); ingresos, deudas y score, al especialista | — | — | — | — |
+| — | **Pendiente de aclarar con Maricela:** qué cubren los 45 dólares no reembolsables, para poder decirlo cuando el cliente pregunta (T16-10; el coach sugiere una explicación no verificada) | — | — | — | — |
 
 ## Corregidos (no reaparecer)
 | # | Error | Corregido desde |
@@ -49,3 +49,11 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 | C29 | Dolor en la primera capa (antes E23) | tanda 15 (desde T15-3, segunda capa en todas; en T15-9 el coach pidió además un espejo antes del número) |
 | C30 | SV: precio sin el valor delante (antes E19) | tanda 15 (T15-3, T15-5 y T15-9 con lo que incluye atado al dolor; en T15-7 quedó como lista, Valor 72) |
 | C31 | Plazo sin preguntar (antes E26) | tanda 15 (falló en T15-7; P8, P9 y P10 con fecha) |
+| C32 | Authority sin medir el veto del tercero (antes E4, 20 veces) | tanda 16 (falló en T16-6; P7, P8, P9 y P10 con decisor y pregunta de veto literal: "si a ella no le gusta, ¿la compra sigue o se cae?") |
+| C33 | Vivienda propia en Colombia sin preguntar (antes E27, reabría C18) | tanda 16 (falló en T16-7; P8, P9 y P10 con la pregunta sola y literal; en T16-2 y T16-10 el coach la marcó pero sí se preguntó) |
+| C34 | Desglosar los 45 aparte (antes E28) | tanda 16 (10 de 10: "un solo pago de 495; si todas lo niegan, le devolvemos 450"; si preguntan, "está dentro de los 495") |
+| C35 | Cierre blando ante "mándeme primero" (antes E29) | tanda 16 (10 de 10 con la cita apartada con dos horarios) |
+| C36 | SV: agendar sin el pase al equipo de vivienda (T16-1, causó una suspensión) | tanda 16 (P3, P5, P7 y P9 con el párrafo de pase) |
+| C37 | Contrato inicial parcial cuando el cliente escribe primero (T16-3) | tanda 16 (P5, P7 y P9 con duración y "usted decide") |
+| C38 | Mensajes largos con cliente directo (T16-4) | tanda 16 (P6 a P10 sin marca) |
+| C39 | Evaluar con la última pregunta del cliente sin responder (T16-6, reabría C26) | tanda 16 (P7 a P10: envío y evaluación por separado) |
