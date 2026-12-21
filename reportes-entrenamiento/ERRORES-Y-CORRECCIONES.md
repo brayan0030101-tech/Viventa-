@@ -7,12 +7,11 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 ## Abiertos (de más a menos costoso)
 | # | Error | Frase o acción correcta | Veces visto | Última vez | Prácticas sin repetirlo |
 |---|---|---|---|---|---|
-| E24 | VC: zona, precio o proyecto antes de terminar el perfil (dónde vive el beneficiario y si se mueve solo, entrada, crédito, decisor, plazo) — reabre C24 | "Ya casi: dos datos y le digo cuál le encaja"; las tres preguntas de zona antes del portafolio | 3 | 21 dic (T14-2, T14-6 suspensión, T14-10) | 0 |
-| E25 | Mandar dos mensajes seguidos sin leer la respuesta (zona supuesta, pregunta final sin responder) — reabre C26 | Un mensaje por envío; leer la respuesta completa antes de escribir | 2 | 21 dic (T14-8, T14-10) | 0 |
-| E4 | AUTHORITY sin medir cuánto pesa la otra persona, o un tercero que opina sin plan | "¿la decisión la toman juntos? ¿puede estar en la videollamada?", "si a él/ella no le convence, ¿qué pasa?", "¿qué necesita ver para decir que sí?"; con un tercero: "¿va a estar en la llamada?" | 15 | 21 dic (T14-9 hermana sin trabajar; T14-10 hermana tarde) | 0 |
-| E23 | Dolor en la primera capa: se repite lo que dijo y se pasa a perfilar | Una pregunta más sobre su frase ("¿qué es lo que se siente raro?") y volver al dolor al presentar la solución | 5 | 21 dic (T14-3, T14-10) | 0 |
-| E19 | SV: precio sin el valor delante o antes de dolor y números | Perfil D que exige: darlo de una con "lo que incluye" (dos dolores → dos partes del servicio) + 495 / 450 / 45 / 14 días; cliente tranquilo: "hoy nada; se lo digo completo en esta llamada" + pregunta de dolor, y cumplir | 6 | 21 dic (T14-3 Valor 76; T14-5 Valor 64; T14-7) | 3 (P8–P10; solo una SV, P9, Valor 80: confirmar en la próxima SV antes de pasarlo a corregidos) |
-| E26 | Plazo sin preguntar o "lo antes posible" sin convertir en fecha | Antes del mensaje 8: "¿para cuándo: este año o en dos?"; si es vago: "¿qué fecha lo vuelve urgente?" | 2 | 21 dic (T14-4, T14-7) | 3 |
+| E4 | AUTHORITY sin medir cuánto pesa la otra persona, o un tercero que opina sin plan | Tres pasos: quién más opina; si puede vetar ("si a ella no le gusta y a usted sí, ¿la compra sigue?"); cuándo incluirla ("¿va a estar en la videollamada?"). Aunque diga "decido solo": "¿alguien de su familia le va a opinar?" | 19 | 21 dic (T15-3 decisor tarde; T15-4 y T15-10 novia; T15-9) | 0 |
+| E27 | Vivienda actual o propiedad en Colombia sin preguntar — reabre C18 | Junto con el motivo, antes del mensaje 5: "¿ya tiene algo propio allá?" (en Ruta C también) | 2 | 21 dic (T15-2, T15-8; en T15-4, T15-6 y T15-10 el coach lo marcó pero sí se preguntó) | 2 |
+| E28 | Desglosar los 45 por separado, que suena a un segundo cobro — reabre C10 | Una sola frase: "un solo pago de 495; si todas lo niegan, le devolvemos 450"; si pregunta la diferencia: "queda escrito en el contrato" | 1 | 21 dic (T15-9) | 1 |
+| E29 | Cierre blando: aceptar "mándeme primero y luego vemos" sin cita | Mandar y amarrar en el mismo mensaje: "dejémosla apartada el jueves a las 7 o el sábado a las 10; si el material no lo convence, me escribe y la cancelamos" | 1 | 21 dic (T15-8) | 2 |
+| — | **Pendiente de aclarar con Maricela:** en Ruta C, ¿quien atiende vivienda pregunta estatus migratorio? T14-6 suspendió por perfil de crédito; T15-8 lo marcó como el error más costoso por no preguntarlo. Mientras tanto: estatus y vivienda propia sí (filtros); ingresos, deudas y score, al especialista | — | — | — | — |
 
 ## Corregidos (no reaparecer)
 | # | Error | Corregido desde |
@@ -44,3 +43,9 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 | C25 | Decir "450 se devuelven" sin los 45 de una vez (T13-5) | tanda 13 (P6–P10 completo en una línea) |
 | C26 | Pedir la evaluación con una pregunta del cliente sin responder (T11-6, T13-2, T13-3) | tanda 13 (P4–P10 sin repetirlo) |
 | — | C24 y C26 **reabiertos en T14** como E24 y E25 | — |
+| — | C18 y C10 **reabiertos en T15** como E27 y E28 | — |
+| C27 | VC: zona, precio o proyecto antes de terminar el perfil (antes E24, reabría C24) | tanda 15 (las 5 VC con el perfil completo antes del portafolio; 0 suspensiones) |
+| C28 | Mandar dos mensajes seguidos sin leer la respuesta (antes E25, reabría C26) | tanda 15 (10 de 10, un mensaje por envío) |
+| C29 | Dolor en la primera capa (antes E23) | tanda 15 (desde T15-3, segunda capa en todas; en T15-9 el coach pidió además un espejo antes del número) |
+| C30 | SV: precio sin el valor delante (antes E19) | tanda 15 (T15-3, T15-5 y T15-9 con lo que incluye atado al dolor; en T15-7 quedó como lista, Valor 72) |
+| C31 | Plazo sin preguntar (antes E26) | tanda 15 (falló en T15-7; P8, P9 y P10 con fecha) |
