@@ -7,9 +7,12 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 ## Abiertos (de más a menos costoso)
 | # | Error | Frase o acción correcta | Veces visto | Última vez | Prácticas sin repetirlo |
 |---|---|---|---|---|---|
-| E19 | Precio sin el valor delante: dado sin que lo pidan, o con el número primero y el "para qué" después (SV) | Solo si lo piden, y en un mensaje: "antes del número, lo que incluye: [su dolor 1 → lo que hacemos]; [su dolor 2 → lo que hacemos]. Son 495; si todas las entidades lo niegan le devolvemos 450, solo 45 no; 14 días de retracto" + una pregunta | 3 | 20 dic (T13-1 Valor 64, T13-5 sin que lo pidiera, Valor 48; T13-9 Valor 60) | 1 |
-| E23 | Dolor en la primera capa: se repite lo que dijo y se pasa a perfilar | Una pregunta más sobre su frase: "¿qué le preocupa que cambie?", "¿qué pasa si a su mamá le toca salir del arriendo?" | 3 | 20 dic (T13-1, T13-4, T13-9) | 1 |
-| E4 | AUTHORITY tarde (después del msg 6) o sin medir cuánto pesa la otra persona | En cuanto aparece "nosotros", pareja o familiar: "¿la decisión la toman juntos? ¿puede estar en la videollamada?", "si a él/ella no le convence, ¿qué pasa?" y "¿qué necesita ver él/ella para decir que sí?"; si aparece un tercero que opina: "¿va a estar en la llamada o prefiere que no?" | 13 | 20 dic (T13-8: la hermana que opina, sin plan) | 2 |
+| E24 | VC: zona, precio o proyecto antes de terminar el perfil (dónde vive el beneficiario y si se mueve solo, entrada, crédito, decisor, plazo) — reabre C24 | "Ya casi: dos datos y le digo cuál le encaja"; las tres preguntas de zona antes del portafolio | 3 | 21 dic (T14-2, T14-6 suspensión, T14-10) | 0 |
+| E25 | Mandar dos mensajes seguidos sin leer la respuesta (zona supuesta, pregunta final sin responder) — reabre C26 | Un mensaje por envío; leer la respuesta completa antes de escribir | 2 | 21 dic (T14-8, T14-10) | 0 |
+| E4 | AUTHORITY sin medir cuánto pesa la otra persona, o un tercero que opina sin plan | "¿la decisión la toman juntos? ¿puede estar en la videollamada?", "si a él/ella no le convence, ¿qué pasa?", "¿qué necesita ver para decir que sí?"; con un tercero: "¿va a estar en la llamada?" | 15 | 21 dic (T14-9 hermana sin trabajar; T14-10 hermana tarde) | 0 |
+| E23 | Dolor en la primera capa: se repite lo que dijo y se pasa a perfilar | Una pregunta más sobre su frase ("¿qué es lo que se siente raro?") y volver al dolor al presentar la solución | 5 | 21 dic (T14-3, T14-10) | 0 |
+| E19 | SV: precio sin el valor delante o antes de dolor y números | Perfil D que exige: darlo de una con "lo que incluye" (dos dolores → dos partes del servicio) + 495 / 450 / 45 / 14 días; cliente tranquilo: "hoy nada; se lo digo completo en esta llamada" + pregunta de dolor, y cumplir | 6 | 21 dic (T14-3 Valor 76; T14-5 Valor 64; T14-7) | 3 (P8–P10; solo una SV, P9, Valor 80: confirmar en la próxima SV antes de pasarlo a corregidos) |
+| E26 | Plazo sin preguntar o "lo antes posible" sin convertir en fecha | Antes del mensaje 8: "¿para cuándo: este año o en dos?"; si es vago: "¿qué fecha lo vuelve urgente?" | 2 | 21 dic (T14-4, T14-7) | 3 |
 
 ## Corregidos (no reaparecer)
 | # | Error | Corregido desde |
@@ -40,3 +43,4 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 | C24 | Proponer proyectos sin conocer la inicial o como ficha técnica (T13-2, T13-4) | tanda 13 (P6, P8, P10: inicial con su número antes de proponer) |
 | C25 | Decir "450 se devuelven" sin los 45 de una vez (T13-5) | tanda 13 (P6–P10 completo en una línea) |
 | C26 | Pedir la evaluación con una pregunta del cliente sin responder (T11-6, T13-2, T13-3) | tanda 13 (P4–P10 sin repetirlo) |
+| — | C24 y C26 **reabiertos en T14** como E24 y E25 | — |
