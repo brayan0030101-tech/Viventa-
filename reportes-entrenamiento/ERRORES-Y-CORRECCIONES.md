@@ -7,12 +7,9 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 ## Abiertos (de más a menos costoso)
 | # | Error | Frase o acción correcta | Veces visto | Última vez | Prácticas sin repetirlo |
 |---|---|---|---|---|---|
-| E1 | Perfilación incompleta: vivienda actual del propio cliente y propiedad en Colombia sin preguntar (sobre todo cuando compra para un familiar) | En el mismo mensaje y con las dos partes: "¿allá arrienda o tiene casa propia? ¿y tiene algo a su nombre en Colombia?"; si dice cuánto paga, devolver el contraste: "son X al mes que no le quedan" | 14 | 20 dic (T12-5 sin preguntar; T12-8 sin la parte de Colombia) | 2 |
-| E4 | AUTHORITY tarde (después del msg 6) o sin medir cuánto pesa la otra persona | En cuanto aparece "nosotros", pareja o familiar: "¿la decisión la toman juntos? ¿puede estar en la videollamada?", "si a él/ella no le convence, ¿qué pasa?" y "¿qué necesita ver él/ella para decir que sí?" | 12 | 20 dic (T12-2 msg 12, T12-7 nunca, T12-9 msg 14) | 1 |
-| E8 | Prometer entregables que no se pueden sostener (cifras para la videollamada, envíos, fechas) | Describir la videollamada sin cifras ("le muestro un rango con sus números"); solo prometer lo que sale de la llamada | 2 | 20 dic (T12-5: "cuánto le prestarían y la cuota" sin tener la inicial → suspensión) | 5 |
-| E16 | Romper el propio encuadre con el precio en leads entrantes (antes C5; reaparece) | Cero promesas condicionadas ("se lo doy cuando…"); estructura del precio en una línea y seguir; si se promete algo, cumplirlo en el mensaje siguiente | 2 en T12 | 20 dic (T12-3 suspensión, T12-5 suspensión) | 5 |
-| E17 | Cerrar sin fecha ante "lo pienso / le escribo" | "¿Qué necesita pensar: el costo, la confianza o el momento?" y fijar yo el siguiente contacto con día y hora | 2 | 20 dic (T12-5, T12-9 suspensión) | 1 |
-| E18 | Gastar los mensajes defendiendo el valor con un cliente que no da números, y dejar sin perfilar decisor y plazo | Primero las preguntas que no son de plata (motivo, decisor, plazo, vivienda actual), luego ingreso y deudas en rango | 1 | 20 dic (T12-7, Perfilación 63) | 3 |
+| E19 | Precio sin el valor delante: dado sin que lo pidan, o con el número primero y el "para qué" después (SV) | Solo si lo piden, y en un mensaje: "antes del número, lo que incluye: [su dolor 1 → lo que hacemos]; [su dolor 2 → lo que hacemos]. Son 495; si todas las entidades lo niegan le devolvemos 450, solo 45 no; 14 días de retracto" + una pregunta | 3 | 20 dic (T13-1 Valor 64, T13-5 sin que lo pidiera, Valor 48; T13-9 Valor 60) | 1 |
+| E23 | Dolor en la primera capa: se repite lo que dijo y se pasa a perfilar | Una pregunta más sobre su frase: "¿qué le preocupa que cambie?", "¿qué pasa si a su mamá le toca salir del arriendo?" | 3 | 20 dic (T13-1, T13-4, T13-9) | 1 |
+| E4 | AUTHORITY tarde (después del msg 6) o sin medir cuánto pesa la otra persona | En cuanto aparece "nosotros", pareja o familiar: "¿la decisión la toman juntos? ¿puede estar en la videollamada?", "si a él/ella no le convence, ¿qué pasa?" y "¿qué necesita ver él/ella para decir que sí?"; si aparece un tercero que opina: "¿va a estar en la llamada o prefiere que no?" | 13 | 20 dic (T13-8: la hermana que opina, sin plan) | 2 |
 
 ## Corregidos (no reaparecer)
 | # | Error | Corregido desde |
@@ -34,3 +31,12 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 | C15 | Precio contado como lista y garantía en lugar de respuesta de credibilidad (antes E14) | tanda 12 (no volvió a marcarse; Valor sigue siendo el área más baja, 76) |
 | C16 | No decir el nombre cuando el cliente escribe primero (antes E15) | tanda 12 (10 de 10 con nombre y empresa) |
 | C17 | Pedir documentos (comprobante, green card) al agendar la videollamada (visto en T12-1) | tanda 12 (P2–P10 sin repetirlo) |
+| C18 | Vivienda actual + propiedad en Colombia sin preguntar (antes E1, 14 veces) | tanda 13 (10 de 10 con las dos partes; pendiente fino: si compra para un familiar, preguntar también si ese familiar tiene algo a su nombre, T13-10) |
+| C19 | Prometer entregables insostenibles (antes E8) | tanda 13 (15 prácticas sin repetirlo; los resúmenes por WhatsApp, solo con lo ya hablado) |
+| C20 | Romper el encuadre con el precio en leads entrantes (antes E16, ex-C5) | tanda 13 (0 suspensiones en 10 prácticas) |
+| C21 | Cerrar sin fecha ante "lo pienso" (antes E17) | tanda 13 (anticipado con fecha en T13-9 y T13-10) |
+| C22 | Defender el valor y no perfilar decisor y plazo (antes E18) | tanda 13 (T13-7: triple objeción de precio sostenida y perfil completo) |
+| C23 | Contrato inicial corto o ausente cuando el cliente escribe o habla primero (visto en T13-3, T13-6, T13-7; Apertura 65–70) | tanda 13 (desde T13-8, contrato completo repetido: Apertura 90 en P8, P9, P10) |
+| C24 | Proponer proyectos sin conocer la inicial o como ficha técnica (T13-2, T13-4) | tanda 13 (P6, P8, P10: inicial con su número antes de proponer) |
+| C25 | Decir "450 se devuelven" sin los 45 de una vez (T13-5) | tanda 13 (P6–P10 completo en una línea) |
+| C26 | Pedir la evaluación con una pregunta del cliente sin responder (T11-6, T13-2, T13-3) | tanda 13 (P4–P10 sin repetirlo) |
