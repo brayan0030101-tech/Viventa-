@@ -120,7 +120,7 @@ export type ResultadoZoho =
 export async function aplicarEnZoho(
   env: Env,
   tareaId: string,
-  entrada: { nota: string; tareaSiguiente: string; motivo?: string; prioridad?: string },
+  entrada: { nota: string; tareaSiguiente: string; motivo?: string; prioridad?: string; fecha?: string },
   opts: { f?: FetchFn } = {},
   now = Date.now(),
 ): Promise<ResultadoZoho> {
@@ -145,7 +145,9 @@ export async function aplicarEnZoho(
   const hoy = hoyMadrid(now);
   const nota = entrada.nota.replace(/\s+/g, " ").trim().slice(0, 1500) || b.nota;
   const asunto = (entrada.tareaSiguiente || b.tareaSiguiente || "Seguimiento WhatsApp").replace(/\s+/g, " ").trim().slice(0, 160);
-  const fechaPedida = b.diasSiguiente != null ? masDias(hoy, b.diasSiguiente) : "";
+  // Maricela puede elegir la fecha de la siguiente tarea (hoy o hasta 180 días); si no, la de la propuesta.
+  const fechaElegida = /^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha ?? "") && entrada.fecha! >= hoy && entrada.fecha! <= masDias(hoy, 180) ? entrada.fecha! : "";
+  const fechaPedida = b.diasSiguiente != null ? fechaElegida || masDias(hoy, b.diasSiguiente) : "";
   let fechaSig = fechaPedida;
   let ajusteFecha = "";
   const guardar = async (completo: boolean) =>
@@ -691,7 +693,7 @@ export function tarjetaBorrador(b0: Borrador, cand: { movil: string; telefono: s
   const estadoManual = b.accion === "futuro" ? ESTADO_FUTURO : esCierre(b.accion) ? ESTADOS_CIERRE[b.accion as "perdido" | "descartado"] : "";
   const confirmacion = estadoManual
     ? `En Zoho se va a: ${b.accion === "futuro" ? "" : "agregar la nota, "}pasar al candidato a «${estadoManual}» con el motivo elegido y marcar ESTA tarea como completa.${b.accion === "futuro" ? " Zoho enviará su correo automático al cliente y creará sola la tarea de dentro de 3 meses." : ""} ¿Confirmas?`
-    : `En Zoho se va a: agregar la nota, crear la siguiente tarea para el ${masDias(hoy, b.diasSiguiente ?? 0)} y marcar ESTA tarea como completa. ¿Confirmas?`;
+    : `En Zoho se va a: agregar la nota, crear la siguiente tarea (con la fecha elegida) y marcar ESTA tarea como completa. ¿Confirmas?`;
   const avisoLlamar = b.accion === "whatsapp" || b.accion === "videollamada"
     ? `<div style="border:1px solid var(--accent);padding:8px 10px;font-size:12px;margin-bottom:10px;color:var(--cream)">📞 <b>Primero llámalo/a.</b> Si no contesta, deja este WhatsApp (ya dice que se intentó llamar).
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
@@ -717,8 +719,9 @@ export function tarjetaBorrador(b0: Borrador, cand: { movil: string; telefono: s
       <input type="hidden" name="tarea" value="${esc(b.tareaId)}">
       ${esCierre(b.accion) || b.accion === "futuro" ? `<div style="margin-bottom:12px"><b style="font-size:12px;color:var(--cream)">Motivo en Zoho</b><br><select name="motivo_cierre" class="crm-in" style="margin-top:4px;font-size:12.5px">${listaMotivos.map((m) => `<option value="${esc(m)}"${m === b.motivoCierre ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></div>` : ""}
       ${campoCopiable(id + "n", "Nota para dejar en Zoho después de contactarle (puedes editarla)", b.nota, 2, true, "nota")}
-      ${b.tareaSiguiente && b.accion !== "futuro" && !esCierre(b.accion) ? campoCopiable(id + "t", `Siguiente tarea en Zoho · para el ${masDias(hoy, b.diasSiguiente ?? 0)} (puedes editarla)`, b.tareaSiguiente, 1, true, "tarea_siguiente") : ""}
+      ${b.tareaSiguiente && b.accion !== "futuro" && !esCierre(b.accion) ? campoCopiable(id + "t", `Siguiente tarea en Zoho (puedes editarla; la fecha se elige abajo)`, b.tareaSiguiente, 1, true, "tarea_siguiente") : ""}
       <div class="text-muted" style="font-size:12px;margin-bottom:10px">Siguiente tarea: <b style="color:var(--cream)">${esc(sig)}</b></div>
+      ${b.diasSiguiente != null && b.accion !== "futuro" && !esCierre(b.accion) ? `<div style="margin-bottom:12px"><b style="font-size:12px;color:var(--cream)">Fecha de la siguiente tarea</b><br><input type="date" name="fecha" value="${esc(masDias(hoy, b.diasSiguiente))}" min="${esc(hoy)}" max="${esc(masDias(hoy, 180))}" class="crm-in" style="margin-top:4px;font-size:12.5px"><span class="text-dim" style="font-size:10.5px"> · cámbiala si quieres otro día (si cae en fin de semana o ese día está lleno, pasa al siguiente con espacio)</span></div>` : ""}
       ${b.diasSiguiente != null || b.accion === "futuro" ? `<div style="margin-bottom:12px"><b style="font-size:12px;color:var(--cream)">Prioridad de la siguiente tarea</b><br><select name="prioridad" class="crm-in" style="margin-top:4px;font-size:12.5px">${PRIORIDADES.map((p) => `<option value="${p}"${p === prioridadPorDefecto(b.temperatura, b.accion === "futuro") ? " selected" : ""}>${ETIQ_PRIORIDAD[p].txt}</option>`).join("")}</select><span class="text-dim" style="font-size:10.5px"> · las de prioridad alta salen primero en la lista del día</span></div>` : ""}
       ${escritura
         ? `<button type="submit" class="bigbtn" style="cursor:pointer;margin-bottom:10px">✅ Ya lo envié: actualizar Zoho</button><div class="text-dim" style="font-size:10.5px;margin:-4px 0 10px">Solo toca este candidato y esta tarea; antes de hacerlo te pide confirmar. Nunca borra nada.</div>`
@@ -759,7 +762,7 @@ export async function fragmentoCambiarAccion(env: Env, tareaId: string, accion: 
   return fragmentoBorrador(env, tareaId, false, now, f);
 }
 
-export async function fragmentoHecho(env: Env, tareaId: string, entrada: { nota: string; tareaSiguiente: string; motivo?: string; prioridad?: string }, now = Date.now(), f?: FetchFn): Promise<string> {
+export async function fragmentoHecho(env: Env, tareaId: string, entrada: { nota: string; tareaSiguiente: string; motivo?: string; prioridad?: string; fecha?: string }, now = Date.now(), f?: FetchFn): Promise<string> {
   return tarjetaHechoZoho(await aplicarEnZoho(env, tareaId, entrada, { f }, now), tareaId);
 }
 

@@ -593,3 +593,6 @@
 ## 2026-12-17 — Audios: idioma fijo y diagnóstico de las notas de voz de Maricela
 - Un audio de cliente salió transcrito en coreano («가슬로 인비해»): Whisper adivinaba el idioma. Ahora se fija `language: "es"` (Whisper y Nova-3) y, si el resultado viene en otro alfabeto (`esEscrituraAjena`), se descarta y se prueba la otra vía.
 - Las notas de voz que Maricela manda desde su teléfono (echo) salen todas como «🎤 Nota de voz (no se pudo transcribir…)». Se añadió el ajuste `sync_audio_diag` (en `sincronizarApp`) que guarda por qué falla (sin enlace, sin URL firmada o error) para arreglarlo con el dato real.
+
+## 2026-12-22 — Fecha editable de la siguiente tarea (Seguimientos)
+- Maricela: «cuando está frío deja la tarea a 14 días y dice que se puede modificar, pero desde el CRM no me deja». Ahora el borrador tiene un campo «Fecha de la siguiente tarea» (hoy hasta 180 días); por defecto la de la propuesta. Sigue aplicando la regla de fines de semana y máximo de tareas por día. Los casos «a futuro» y cierres no la muestran.

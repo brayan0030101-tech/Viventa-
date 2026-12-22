@@ -315,6 +315,17 @@ describe("prioridad de las tareas (alta, media, baja)", () => {
     await aplicarEnZoho(env, TAREA, { nota: "n", tareaSiguiente: "Llamar", prioridad: "alta" }, { f: zoho as never }, NOW);
     expect(escrituras.find((e) => e.url.endsWith("/Tasks") && e.method === "POST")?.body.Priority).toBe("High");
   });
+
+  it("Maricela puede elegir la fecha de la siguiente tarea (no una pasada ni a más de 180 días)", async () => {
+    await prepararBorrador(env, TAREA, { f: zoho as never }, NOW);
+    await activar();
+    const fecha = new Date(NOW + 5 * 86_400_000).toISOString().slice(0, 10);
+    await aplicarEnZoho(env, TAREA, { nota: "n", tareaSiguiente: "Llamar", fecha }, { f: zoho as never }, NOW);
+    const d = escrituras.find((e) => e.url.endsWith("/Tasks") && e.method === "POST")?.body;
+    const dia = new Date(`${d?.Due_Date}T12:00:00Z`).getUTCDay();
+    expect(dia === 0 || dia === 6).toBe(false); // si cae en fin de semana, se mueve
+    expect(Math.abs(Date.parse(String(d?.Due_Date)) - Date.parse(fecha))).toBeLessThanOrEqual(2 * 86_400_000);
+  });
 });
 
 describe("fase 2: actualizar Zoho", () => {
