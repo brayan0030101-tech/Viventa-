@@ -7,11 +7,13 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 ## Abiertos (de más a menos costoso)
 | # | Error | Frase o acción correcta | Veces visto | Última vez | Prácticas sin repetirlo |
 |---|---|---|---|---|---|
-| E30 | Dolor tocado y soltado: el cliente lo abre apenas y paso a precio o datos — reabre C29 | Un mensaje entero ahí, sin precio ni datos: parafraseo ("por si acaso… ¿por si acaso qué?"), contraste temporal o impacto ("si tuviera que volver mañana, ¿a dónde llegaría?"); si pide el precio: "ya se lo respondo" y primero la pregunta | 3 | 21 dic (T16-5, T16-8, T16-9; en T16-10 se hizo bien) | 1 |
-| E32 | Respaldo de Viventa solo en la apertura; no se usa cuando el cliente reta ("¿por qué no directo a la constructora?"). Valor, el área más baja (75,2) | Tres frases con datos verificados: más de 20 años; oficinas en Miami, Nueva York, Nueva Jersey y Madrid; entidades como Bancolombia, Davivienda y Occidente. Sin número de clientes | 1 | 21 dic (T16-10) | 0 |
-| E31 | Orden de los datos: estatus tarde, o score y deudas después de proponer la cita | Orden fijo: motivo → consecuencia → decisor y veto → vivienda propia → un bloque de dinero explicado antes → zona → plazo → proyectos → cita. Nada de datos después de la cita | 1 | 21 dic (T16-8) | 2 |
+| E33 | Precio sin el valor delante o sin el dolor del cliente: antes del trabajo que paga, o explicado de forma funcional — reabre C30. Valor, el área más baja (73,2 en T17) | El trabajo concreto que paga ("revisamos su caso, armamos la solicitud con sus papeles de afuera, la presentamos y la seguimos hasta la respuesta"), el orden del pago y el cierre con la frase del dolor en sus palabras ("para que estos tres años de 'algún día' se vuelvan una fecha") | 3 | 22 dic (T17-1, T17-5, T17-10) | 0 |
+| E35 | Plazo sin aterrizar: "no hay prisa" o "uno nunca sabe" aceptado sin fecha — reabre C31 | "¿Qué tendría que pasar para que se volviera urgente?" y luego "si tuviera que ponerle fecha, ¿seis meses, un año o dos?" | 3 | 22 dic (T17-6, T17-8, T17-9; en T17-7 y T17-10 se hizo bien) | 1 |
+| E34 | Con perfil D, varias preguntas en un mensaje o un turno de más | Una pregunta por mensaje, anunciando cuántas faltan; juntar solo las que van seguidas (decisor y vivienda propia) | 2 | 22 dic (T17-3, T17-8) | 2 |
+| E37 | Dato de plata que el cliente no responde y no se retoma (deudas, vigencia del TPS) | En el mensaje siguiente: "y deudas aparte de la renta, ¿alguna?" | 1 | 22 dic (T17-9) | 1 |
 | — | **Pendiente de aclarar con Maricela:** en Ruta C, ¿quien atiende vivienda pregunta estatus migratorio? T14-6 suspendió por perfil de crédito; T15-8 lo marcó como el error más costoso por no preguntarlo. Mientras tanto: estatus y vivienda propia sí (filtros); ingresos, deudas y score, al especialista | — | — | — | — |
 | — | **Pendiente de aclarar con Maricela:** qué cubren los 45 dólares no reembolsables, para poder decirlo cuando el cliente pregunta (T16-10; el coach sugiere una explicación no verificada) | — | — | — | — |
+| — | **Pendiente de aclarar con Maricela:** ¿se puede ofrecer la EVF sola como respuesta a "¿cómo saben que califico antes de cobrarme?"? El coach la pidió en T16-10, T17-3 y T17-5; no se usa mientras no esté verificado | — | — | — | — |
 
 ## Corregidos (no reaparecer)
 | # | Error | Corregido desde |
@@ -57,3 +59,10 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 | C37 | Contrato inicial parcial cuando el cliente escribe primero (T16-3) | tanda 16 (P5, P7 y P9 con duración y "usted decide") |
 | C38 | Mensajes largos con cliente directo (T16-4) | tanda 16 (P6 a P10 sin marca) |
 | C39 | Evaluar con la última pregunta del cliente sin responder (T16-6, reabría C26) | tanda 16 (P7 a P10: envío y evaluación por separado) |
+| C40 | Dolor tocado y soltado (antes E30, reabría C29) | tanda 17 (falló en T17-4, "no ahondo"; P5 a P10 con una pregunta de consecuencia, también cuando el cliente cortó el tema en P9) |
+| C41 | Orden de los datos: estatus tarde o datos después de la cita (antes E31) | tanda 17 (en T17-5 ahorro y score llegaron después de los precios; P6 a P10 en orden y nada después de la cita) |
+| C42 | Respaldo de Viventa solo en la apertura (antes E32) | tanda 17 (falló en T17-1, T17-3 y T17-7; en P8, P9 y P10 la diferencia frente al banco y cómo verificar a Viventa cuando el cliente retó) |
+| C43 | Enredo en el orden del pago (T17-7: "cuando escoja vivienda") | tanda 17 (P8, P9 y P10 con el orden de memoria: videollamada gratis → contrato y 495 si decide → 450 si todas lo niegan) |
+| C44 | Tercero que opina sin incluirlo en el plan (T17-6) | tanda 17 (P7 y P10 con la mamá conectada a la llamada) |
+| C45 | Contrato incompleto cuando el simulador pasa a llamada (T17-2) | tanda 17 (P3 a P10 con las tres partes) |
+| — | Proceso: en T17-7 se envió por accidente un mensaje con solo "x" (un envío equivocado en el script). Un mensaje por envío, revisado antes | — |
