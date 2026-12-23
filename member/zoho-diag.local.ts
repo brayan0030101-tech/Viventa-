@@ -644,6 +644,17 @@ export async function runZohoDiag(env: Env, now = Date.now()): Promise<void> {
     }
     return;
   }
+  if (pedido === "navidad_conteo") {
+    // Solo prepara y cuenta la lista del saludo de Navidad (no envía nada).
+    await st.set("zoho_diag_pedir", "");
+    try {
+      const { prepararAudiencia } = await import("./crm-navidad.local");
+      await st.set("zoho_diag_resultado", JSON.stringify(await prepararAudiencia(env, fetch, now)));
+    } catch (e) {
+      await st.set("zoho_diag_resultado", JSON.stringify({ error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+    }
+    return;
+  }
   if (pedido.startsWith("deal_transiciones:")) {
     // Solo lectura: transiciones del blueprint de una oportunidad (nombre, etapa a la que lleva, campos que pide y si hoy están permitidas).
     await st.set("zoho_diag_pedir", "");
