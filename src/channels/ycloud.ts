@@ -184,6 +184,21 @@ export async function signedMediaUrl(mediaId: string, env: Env, origin: string, 
   return `${base}/webhooks/ycloud/media/${encodeURIComponent(mediaId)}?exp=${exp}&sig=${sig}${src ? `&src=${encodeURIComponent(src)}` : ""}`;
 }
 
+/** Baja un audio de YCloud directo (con la llave), sin pasar por la URL firmada del propio worker. Lanza con el estado HTTP real si falla. */
+export async function descargarMediaYCloud(env: Env, mediaId: string, link?: string | null): Promise<{ buffer: ArrayBuffer; mime: string }> {
+  const apiKey = env.YCLOUD_API_KEY;
+  if (!apiKey) throw new Error("sin YCLOUD_API_KEY");
+  const intentos = [link && isYCloudMediaLink(link) ? link : null, `${YCLOUD_BASE}/whatsapp/media/download/${encodeURIComponent(mediaId)}`].filter(Boolean) as string[];
+  let ultimo = "";
+  for (const url of intentos) {
+    const res = await fetch(url, { headers: { "X-API-Key": apiKey } });
+    const ct = (res.headers.get("content-type") ?? "").toLowerCase();
+    if (res.ok && !/^(text\/html|application\/json|text\/plain)/.test(ct)) return { buffer: await res.arrayBuffer(), mime: ct || "audio/ogg" };
+    ultimo = `http_${res.status} ${ct} (${url === link ? "enlace" : "por id"})`;
+  }
+  throw new Error(`descarga directa falló: ${ultimo}`);
+}
+
 /**
  * Sirve el media entrante de YCloud: valida la firma HMAC + expiración, descarga el
  * archivo de YCloud (`/whatsapp/media/download/<id>` con X-API-Key) y devuelve los
@@ -359,10 +374,9 @@ export async function ycloudOwnerTakeover(body: YCloudWebhookBody, env: Env, ori
     let guardado = false;
     try {
       const audioId = audio?.id ?? (audio?.link ? /\/download\/([^/?]+)/.exec(audio.link)?.[1] : undefined) ?? wamidEcho;
-      const audioUrl = audioId && audio?.link ? await signedMediaUrl(audioId, env, origin, audio.link) : null;
-      if (audioUrl) {
+      if (audioId && audio?.link) {
         const { transcribeAudio } = await import("../media/transcribe");
-        const result = await transcribeAudio(audioUrl, env);
+        const result = await transcribeAudio("", env, await descargarMediaYCloud(env, audioId, audio.link));
         if (result.text?.trim()) {
           const { MessagesRepo } = await import("../db/messages");
           await new MessagesRepo(new Db(env.DB)).append(conv.id, "owner", `🎤 ${result.text.trim()}`);

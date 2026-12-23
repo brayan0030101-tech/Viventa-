@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Mocks de DB/settings para probar la coexistencia sin tocar D1.
 const { setPausedUntil, getOrCreate, resolveTakeoverMs } = vi.hoisted(() => ({
@@ -150,6 +150,11 @@ describe("ycloudOwnerTakeover (coexistencia)", () => {
     expect(paused).toBe(false);
     expect(setPausedUntil).not.toHaveBeenCalled();
   });
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "content-type": "audio/ogg" } })));
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it("echo de AUDIO → transcribe y guarda el texto como mensaje 'owner' (memoria del bot)", async () => {
     appendMock.mockClear();

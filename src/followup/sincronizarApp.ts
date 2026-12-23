@@ -11,7 +11,6 @@ import { SettingsRepo } from "../db/settings";
 import type { Env } from "../env";
 import { Db } from "../db/client";
 import { MessagesRepo } from "../db/messages";
-import { signedMediaUrl } from "../channels/ycloud";
 
 const DIA = 86_400_000;
 const MAX_POR_PASADA = 40;
@@ -47,7 +46,6 @@ export async function runSincronizarApp(env: Env, now = Date.now(), f: typeof fe
 
   const msgs = new MessagesRepo(db);
   let guardados = 0;
-  let origin = "";
   for (const p of pendientes) {
     let m: MensajeYCloud;
     try {
@@ -73,14 +71,11 @@ export async function runSincronizarApp(env: Env, now = Date.now(), f: typeof fe
         const diag = { claves: Object.keys(m), audio: m.audio ? Object.keys(m.audio) : null, tieneLink: !!link, tipo: m.type };
         if (!link) await new SettingsRepo(db).set("sync_audio_diag", JSON.stringify({ ...diag, cuando: new Date(now).toISOString(), paso: "sin enlace" })).catch(() => {});
         if (link) {
-          if (!origin) origin = await (await import("../lib/self-origin")).selfOrigin(env);
-          const url = await signedMediaUrl(audioId, env, origin, link);
-          if (!url) await new SettingsRepo(db).set("sync_audio_diag", JSON.stringify({ ...diag, cuando: new Date(now).toISOString(), paso: "sin url firmada" })).catch(() => {});
-          if (url) {
-            const { transcribeAudio } = await import("../media/transcribe");
-            const r = await transcribeAudio(url, env);
-            if (r.text?.trim()) contenido = `🎤 ${r.text.trim()}`;
-          }
+          // Descarga directa de YCloud con la llave (la vía por la URL firmada del propio worker daba 404 desde el cron).
+          const { descargarMediaYCloud } = await import("../channels/ycloud");
+          const { transcribeAudio } = await import("../media/transcribe");
+          const r = await transcribeAudio("", env, await descargarMediaYCloud(env, audioId, link));
+          if (r.text?.trim()) contenido = `🎤 ${r.text.trim()}`;
         }
       } catch (e) {
         console.error("[sincronizar-app] audio:", e instanceof Error ? e.message : e);

@@ -23,16 +23,25 @@ export interface TranscriptionResult {
 export async function transcribeAudio(
   audioUrl: string,
   env: Env,
+  /** Audio ya descargado (p. ej. directo de YCloud con la llave): evita pasar por la URL firmada del propio worker. */
+  previo?: { buffer: ArrayBuffer; mime: string },
 ): Promise<TranscriptionResult> {
-  const res = await fetchMedia(audioUrl);
-  if (!res.ok) throw new Error(`audio fetch failed: ${res.status}`);
-  if (isErrorPage(res)) {
-    throw new Error(
-      `audio fetch devolvió una página (${res.headers.get("content-type")}) en vez del audio — enlace vencido o bloqueado`,
-    );
+  let buffer: ArrayBuffer;
+  let mime: string;
+  if (previo) {
+    buffer = previo.buffer;
+    mime = (previo.mime || "audio/ogg").split(";")[0].trim();
+  } else {
+    const res = await fetchMedia(audioUrl);
+    if (!res.ok) throw new Error(`audio fetch failed: ${res.status}`);
+    if (isErrorPage(res)) {
+      throw new Error(
+        `audio fetch devolvió una página (${res.headers.get("content-type")}) en vez del audio — enlace vencido o bloqueado`,
+      );
+    }
+    buffer = await res.arrayBuffer();
+    mime = (res.headers.get("content-type") ?? "audio/ogg").split(";")[0].trim();
   }
-  const buffer = await res.arrayBuffer();
-  const mime = (res.headers.get("content-type") ?? "audio/ogg").split(";")[0].trim();
 
   // Formato del audio. Los audios de Instagram llegan como MP4/AAC
   // ("video/mp4"): Whisper de Workers AI NO los decodifica (AiError 3030

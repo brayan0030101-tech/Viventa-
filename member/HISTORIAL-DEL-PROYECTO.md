@@ -596,3 +596,6 @@
 
 ## 2026-12-22 — Fecha editable de la siguiente tarea (Seguimientos)
 - Maricela: «cuando está frío deja la tarea a 14 días y dice que se puede modificar, pero desde el CRM no me deja». Ahora el borrador tiene un campo «Fecha de la siguiente tarea» (hoy hasta 180 días); por defecto la de la propuesta. Sigue aplicando la regla de fines de semana y máximo de tareas por día. Los casos «a futuro» y cierres no la muestran.
+
+## 2026-12-23 — Notas de voz del equipo: descarga directa de YCloud
+- Causa real (dato de `sync_audio_diag`): `audio fetch failed: 404`. La transcripción de las notas de voz de Maricela pasaba por la URL firmada del propio worker (`/webhooks/ycloud/media/…`) y esa vía fallaba desde el cron. Ahora `descargarMediaYCloud` baja el audio directo de YCloud con la llave (enlace del evento y, si falla, por id) y `transcribeAudio` acepta el audio ya descargado. Aplica al echo en vivo y a la sincronización (`sincronizarApp`). Las notas de voz ya guardadas como «no se pudo transcribir» no se recuperan (no se guardó el wamid).
