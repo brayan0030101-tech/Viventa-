@@ -1,6 +1,6 @@
 // member/crm-navidad.local.ts — Saludo de Navidad de Maricela a sus candidatos y contactos de Zoho (pedido de Brayan, 23 dic 2026).
 // Plantilla de Meta `viventa_navidad_2026` (MARKETING, sin variables, aprobada). APAGADO salvo `viventa_navidad_masivo = activo`.
-// De a poco: 3 por pasada, tope por día (`viventa_navidad_max_dia`, 100 por defecto), de 9 a 21 h del cliente, una sola vez por persona,
+// De a poco: 10 por pasada (cada ~15 min), tope por día (`viventa_navidad_max_dia`, 100 por defecto), de 9 a 21 h del cliente, una sola vez por persona,
 // nunca números de Colombia, nunca a quien pidió no ser contactado ni a quien dijo «No me interesa» a la oferta de seguros.
 // Se detiene sola si el saldo de YCloud baja de 3 USD. NO escribe nada en Zoho (ni notas ni tareas).
 import type { Env } from "../src/env";
@@ -20,7 +20,7 @@ export const AJUSTE_NAVIDAD = "viventa_navidad_masivo";
 export const AJUSTE_NAVIDAD_MAX = "viventa_navidad_max_dia";
 export const TPL_NAVIDAD = "viventa_navidad_2026";
 export const IDIOMA_NAVIDAD = "es";
-const MAX_POR_PASADA = 3;
+const MAX_POR_PASADA = 10; // la pasada corre cada ~15 min: con 10 y el tope diario salen ~240 al día
 const MAX_DIA_DEFECTO = 100;
 const SALDO_MINIMO = 3;
 const DIA = 86_400_000;
@@ -41,11 +41,13 @@ interface Fila { id: string; nombre: string; movil: string; telefono: string; pa
 
 async function pedirTodos(env: Env, modulo: "Leads" | "Contacts", filtroExtra: string, f?: FetchFn, now?: number): Promise<Fila[]> {
   const dueno = await duenoZoho(env, f, now);
-  const campos = modulo === "Leads" ? "id, First_Name, Last_Name, Mobile, Phone" : "id, First_Name, Last_Name, Mobile, Phone, Mailing_Country";
+  const campos = modulo === "Leads" ? "id, First_Name, Last_Name, Mobile, Phone" : "id, First_Name, Last_Name, Mobile, Phone";
   const out: Fila[] = [];
   for (const orden of ["asc", "desc"]) {
     for (let off = 0; off < 2000; off += 200) {
-      const filas = await coql(env, `select ${campos} from ${modulo} where (Owner = '${dueno.id}'${filtroExtra}) order by Created_Time ${orden} limit ${off}, 200`, f, now);
+      const filas = await coql(env, `select ${campos} from ${modulo} where (Owner = '${dueno.id}'${filtroExtra}) order by Created_Time ${orden} limit ${off}, 200`, f, now).catch((e) => {
+        throw new Error(`${modulo}${filtroExtra}: ${e instanceof Error ? e.message : e}`);
+      });
       for (const r of filas) out.push({ id: String(r["id"]), nombre: [r["First_Name"], r["Last_Name"]].filter(Boolean).join(" "), movil: String(r["Mobile"] ?? ""), telefono: String(r["Phone"] ?? ""), pais: String(r["Mailing_Country"] ?? ""), modulo });
       if (filas.length < 200) break;
     }
