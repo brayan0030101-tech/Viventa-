@@ -599,3 +599,6 @@
 
 ## 2026-12-23 — Notas de voz del equipo: descarga directa de YCloud
 - Causa real (dato de `sync_audio_diag`): `audio fetch failed: 404`. La transcripción de las notas de voz de Maricela pasaba por la URL firmada del propio worker (`/webhooks/ycloud/media/…`) y esa vía fallaba desde el cron. Ahora `descargarMediaYCloud` baja el audio directo de YCloud con la llave (enlace del evento y, si falla, por id) y `transcribeAudio` acepta el audio ya descargado. Aplica al echo en vivo y a la sincronización (`sincronizarApp`). Las notas de voz ya guardadas como «no se pudo transcribir» no se recuperan (no se guardó el wamid).
+
+## 2026-12-23 — La siguiente tarea lleva asunto y descripción (como en Zoho)
+- Pedido de Maricela: que la tarea creada desde el CRM tenga «Asunto» y «Descripción» como en Zoho. El borrador de Seguimientos trae ahora `descripcion_tarea` (primera persona, qué reviso y qué hago según lo que encuentre), editable en un campo nuevo; se guarda en `Description` de la tarea. En Oportunidades hay un campo «Descripción de la tarea» (opcional), que también se copia a la pareja. La tarea de «a futuro» lleva una descripción fija. Los borradores ya generados no la traen: «Regenerar» la crea.

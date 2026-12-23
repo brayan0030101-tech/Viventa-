@@ -316,10 +316,10 @@ export async function crearNota(env: Env, leadId: string, texto: string, f: Fetc
 }
 
 /** Crea la siguiente tarea del candidato, a nombre de Maricela y «En Proceso». */
-export async function crearTarea(env: Env, a: { leadId: string; asunto: string; fecha: string; ownerId: string; prioridad?: Prioridad }, f: FetchFn = fetch, now = Date.now()): Promise<string> {
+export async function crearTarea(env: Env, a: { leadId: string; asunto: string; descripcion?: string; fecha: string; ownerId: string; prioridad?: Prioridad }, f: FetchFn = fetch, now = Date.now()): Promise<string> {
   if (!idValido(a.leadId) || !/^\d{4}-\d{2}-\d{2}$/.test(a.fecha)) throw new ZohoError("Datos de la tarea no válidos.");
   await exigirDeMaricela(env, a.leadId, f, now);
-  return escribir(env, "/Tasks", "POST", { Subject: a.asunto.slice(0, 255), Due_Date: a.fecha, Status: "En Proceso", Owner: { id: a.ownerId }, What_Id: { id: a.leadId }, $se_module: "Leads", ...(a.prioridad ? { Priority: VALOR_ZOHO_PRIORIDAD[a.prioridad] } : {}) }, f, now);
+  return escribir(env, "/Tasks", "POST", { Subject: a.asunto.slice(0, 255), ...(a.descripcion ? { Description: a.descripcion.slice(0, 2000) } : {}), Due_Date: a.fecha, Status: "En Proceso", Owner: { id: a.ownerId }, What_Id: { id: a.leadId }, $se_module: "Leads", ...(a.prioridad ? { Priority: VALOR_ZOHO_PRIORIDAD[a.prioridad] } : {}) }, f, now);
 }
 
 /** Cambia el estado de UN candidato (p. ej. «Revisar en el futuro»). */
@@ -611,11 +611,11 @@ export async function crearNotaDeal(env: Env, deal: DealZoho, texto: string, f: 
 }
 
 /** Crea la siguiente tarea de una oportunidad, a nombre de Maricela y «En Proceso». */
-export async function crearTareaDeal(env: Env, deal: DealZoho, a: { asunto: string; fecha: string; prioridad?: Prioridad }, f: FetchFn = fetch, now = Date.now()): Promise<string> {
+export async function crearTareaDeal(env: Env, deal: DealZoho, a: { asunto: string; descripcion?: string; fecha: string; prioridad?: Prioridad }, f: FetchFn = fetch, now = Date.now()): Promise<string> {
   if (!idValido(deal.id) || !/^\d{4}-\d{2}-\d{2}$/.test(a.fecha)) throw new ZohoError("Datos de la tarea no válidos.");
   await exigirDealDeMaricela(env, deal, f, now);
   const yo = await duenoZoho(env, f, now);
-  return escribir(env, "/Tasks", "POST", { Subject: a.asunto.slice(0, 255), Due_Date: a.fecha, Status: "En Proceso", Owner: { id: yo.id }, What_Id: { id: deal.id }, $se_module: "Deals", ...(a.prioridad ? { Priority: VALOR_ZOHO_PRIORIDAD[a.prioridad] } : {}) }, f, now);
+  return escribir(env, "/Tasks", "POST", { Subject: a.asunto.slice(0, 255), ...(a.descripcion ? { Description: a.descripcion.slice(0, 2000) } : {}), Due_Date: a.fecha, Status: "En Proceso", Owner: { id: yo.id }, What_Id: { id: deal.id }, $se_module: "Deals", ...(a.prioridad ? { Priority: VALOR_ZOHO_PRIORIDAD[a.prioridad] } : {}) }, f, now);
 }
 
 export interface TareaAbiertaDeal {

@@ -62,6 +62,8 @@ export interface Borrador {
   nota: string;
   /** Asunto de la siguiente tarea en Zoho (lo que hay que hacer la próxima vez). */
   tareaSiguiente: string;
+  /** Descripción de la siguiente tarea en Zoho (el «cómo» y el «por qué»), en primera persona. */
+  descripcionTarea?: string;
   creado: number;
   modelo: string;
 }
@@ -120,7 +122,7 @@ export type ResultadoZoho =
 export async function aplicarEnZoho(
   env: Env,
   tareaId: string,
-  entrada: { nota: string; tareaSiguiente: string; motivo?: string; prioridad?: string; fecha?: string },
+  entrada: { nota: string; tareaSiguiente: string; descripcion?: string; motivo?: string; prioridad?: string; fecha?: string },
   opts: { f?: FetchFn } = {},
   now = Date.now(),
 ): Promise<ResultadoZoho> {
@@ -146,6 +148,7 @@ export async function aplicarEnZoho(
   const nota = entrada.nota.replace(/\s+/g, " ").trim().slice(0, 1500) || b.nota;
   const asunto = (entrada.tareaSiguiente || b.tareaSiguiente || "Seguimiento WhatsApp").replace(/\s+/g, " ").trim().slice(0, 160);
   // Maricela puede elegir la fecha de la siguiente tarea (hoy o hasta 180 días); si no, la de la propuesta.
+  const descripcionSig = (entrada.descripcion ?? b.descripcionTarea ?? "").replace(/\s+/g, " ").trim().slice(0, 1500);
   const fechaElegida = /^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha ?? "") && entrada.fecha! >= hoy && entrada.fecha! <= masDias(hoy, 180) ? entrada.fecha! : "";
   const fechaPedida = b.diasSiguiente != null ? fechaElegida || masDias(hoy, b.diasSiguiente) : "";
   let fechaSig = fechaPedida;
@@ -223,7 +226,7 @@ export async function aplicarEnZoho(
       fechaSig = disp.fecha;
       ajusteFecha = disp.motivo;
       const prioridadSig: Prioridad = PRIORIDADES.includes(entrada.prioridad as Prioridad) ? (entrada.prioridad as Prioridad) : prioridadPorDefecto(b.temperatura, esFuturo);
-      pasos.tarea = (await crearTarea(env, { leadId: g.lead_id, asunto: asuntoTarea, fecha: fechaSig, ownerId: dueno.id, prioridad: prioridadSig }, opts.f, now)) || "ok";
+      pasos.tarea = (await crearTarea(env, { leadId: g.lead_id, asunto: asuntoTarea, descripcion: esFuturo ? "Le escribo un mensaje breve y cercano para mantener el contacto y que no se enfríe, sin presionar." : descripcionSig, fecha: fechaSig, ownerId: dueno.id, prioridad: prioridadSig }, opts.f, now)) || "ok";
       await guardar(false);
     }
     if (!pasos.completada) {
@@ -349,6 +352,7 @@ export function leerBorrador(texto: string, base: { tareaId: string; leadId: str
     motivoCierre,
     nota: String(j["nota"] ?? "").replace(/\[nombre\]/gi, primerNombre).replace(/\s+/g, " ").trim().slice(0, 600),
     tareaSiguiente: esCierre(accion) || accion === "futuro" ? "" : String(j["tarea_siguiente"] ?? "").replace(/\[nombre\]/gi, primerNombre).replace(/\s+/g, " ").trim().slice(0, 160),
+    descripcionTarea: esCierre(accion) || accion === "futuro" ? "" : String(j["descripcion_tarea"] ?? "").replace(/\[nombre\]/gi, primerNombre).replace(/\s+/g, " ").trim().slice(0, 500),
     creado: base.creado,
     modelo: base.modelo,
   };
@@ -409,7 +413,8 @@ ${c.ficha ? `DATOS QUE EL BOT YA REUNIÓ:\n${c.ficha}\n\n` : ""}${c.conversacion
  "dias_siguiente": número de días para la siguiente tarea (dentro del rango de la temperatura),
  "motivo_cierre": "uno de los motivos de la lista de su estado, solo si la acción es perdido, descartado o futuro; si no, vacío",
  "nota": "la nota para dejar en Zoho tras el contacto, escrita por Maricela en PRIMERA PERSONA («Le escribí por WhatsApp para…; quedé en enviarle los proyectos»): qué hago ahora y en qué quedamos, en 1 o 2 frases. Nunca digas «el equipo», «el equipo comercial» ni «el bot»",
- "tarea_siguiente": "asunto corto de la siguiente tarea de Zoho, como una tarea que Maricela se asigna a sí misma (verbo en infinitivo: «Enviarle los proyectos…», «Llamarlo para…»; nunca «el equipo debe…»); vacío si la acción es futuro, perdido o descartado"
+ "tarea_siguiente": "asunto corto de la siguiente tarea de Zoho, como una tarea que Maricela se asigna a sí misma (verbo en infinitivo: «Enviarle los proyectos…», «Llamarlo para…»; nunca «el equipo debe…»); vacío si la acción es futuro, perdido o descartado",
+ "descripcion_tarea": "descripción de esa siguiente tarea para Zoho, en PRIMERA PERSONA, 1 o 2 frases: qué reviso o preparo y qué hago según lo que encuentre («Si ya confirmó, preparo… Si no ha escrito, le propongo…»). Vacía si la acción es futuro, perdido o descartado"
 }`;
 }
 
@@ -661,7 +666,7 @@ export async function cambiarAccionBorrador(env: Env, tareaId: string, accion: s
   const lista = nueva === "perdido" ? MOTIVOS_PERDIDO : nueva === "descartado" ? MOTIVOS_DESCARTADO : nueva === "futuro" ? MOTIVOS_FUTURO : [];
   b.motivoCierre = lista.length ? (lista.includes(b.motivoCierre) ? b.motivoCierre : nueva === "perdido" ? "Dejó de responder" : nueva === "descartado" ? "No quiere ser contactado" : "Interesado más adelante") : "";
   b.diasSiguiente = esCierre(nueva) || nueva === "futuro" ? null : (b.diasSiguiente ?? PLAZO_DIAS[b.temperatura][0]);
-  if (esCierre(nueva) || nueva === "futuro") b.tareaSiguiente = "";
+  if (esCierre(nueva) || nueva === "futuro") { b.tareaSiguiente = ""; b.descripcionTarea = ""; }
   else if (!b.tareaSiguiente) b.tareaSiguiente = "Llamar para retomar el contacto";
   if (nueva === "descartado") b.mensaje = "";
   else if (!b.mensaje) b.mensaje = nueva === "futuro" || nueva === "perdido" ? "Hola, no queremos llenarte de mensajes. Cuando quieras retomar tu proyecto de vivienda en Colombia, escríbenos y con gusto te ayudamos." : "";
@@ -720,6 +725,7 @@ export function tarjetaBorrador(b0: Borrador, cand: { movil: string; telefono: s
       ${esCierre(b.accion) || b.accion === "futuro" ? `<div style="margin-bottom:12px"><b style="font-size:12px;color:var(--cream)">Motivo en Zoho</b><br><select name="motivo_cierre" class="crm-in" style="margin-top:4px;font-size:12.5px">${listaMotivos.map((m) => `<option value="${esc(m)}"${m === b.motivoCierre ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></div>` : ""}
       ${campoCopiable(id + "n", "Nota para dejar en Zoho después de contactarle (puedes editarla)", b.nota, 2, true, "nota")}
       ${b.tareaSiguiente && b.accion !== "futuro" && !esCierre(b.accion) ? campoCopiable(id + "t", `Siguiente tarea en Zoho (puedes editarla; la fecha se elige abajo)`, b.tareaSiguiente, 1, true, "tarea_siguiente") : ""}
+      ${b.tareaSiguiente && b.accion !== "futuro" && !esCierre(b.accion) ? campoCopiable(id + "d", "Descripción de la siguiente tarea en Zoho (puedes editarla)", b.descripcionTarea ?? "", 2, true, "descripcion_siguiente") : ""}
       <div class="text-muted" style="font-size:12px;margin-bottom:10px">Siguiente tarea: <b style="color:var(--cream)">${esc(sig)}</b></div>
       ${b.diasSiguiente != null && b.accion !== "futuro" && !esCierre(b.accion) ? `<div style="margin-bottom:12px"><b style="font-size:12px;color:var(--cream)">Fecha de la siguiente tarea</b><br><input type="date" name="fecha" value="${esc(masDias(hoy, b.diasSiguiente))}" min="${esc(hoy)}" max="${esc(masDias(hoy, 180))}" class="crm-in" style="margin-top:4px;font-size:12.5px"><span class="text-dim" style="font-size:10.5px"> · cámbiala si quieres otro día (si cae en fin de semana o ese día está lleno, pasa al siguiente con espacio)</span></div>` : ""}
       ${b.diasSiguiente != null || b.accion === "futuro" ? `<div style="margin-bottom:12px"><b style="font-size:12px;color:var(--cream)">Prioridad de la siguiente tarea</b><br><select name="prioridad" class="crm-in" style="margin-top:4px;font-size:12.5px">${PRIORIDADES.map((p) => `<option value="${p}"${p === prioridadPorDefecto(b.temperatura, b.accion === "futuro") ? " selected" : ""}>${ETIQ_PRIORIDAD[p].txt}</option>`).join("")}</select><span class="text-dim" style="font-size:10.5px"> · las de prioridad alta salen primero en la lista del día</span></div>` : ""}
@@ -762,7 +768,7 @@ export async function fragmentoCambiarAccion(env: Env, tareaId: string, accion: 
   return fragmentoBorrador(env, tareaId, false, now, f);
 }
 
-export async function fragmentoHecho(env: Env, tareaId: string, entrada: { nota: string; tareaSiguiente: string; motivo?: string; prioridad?: string; fecha?: string }, now = Date.now(), f?: FetchFn): Promise<string> {
+export async function fragmentoHecho(env: Env, tareaId: string, entrada: { nota: string; tareaSiguiente: string; descripcion?: string; motivo?: string; prioridad?: string; fecha?: string }, now = Date.now(), f?: FetchFn): Promise<string> {
   return tarjetaHechoZoho(await aplicarEnZoho(env, tareaId, entrada, { f }, now), tareaId);
 }
 

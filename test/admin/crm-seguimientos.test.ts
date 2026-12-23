@@ -316,6 +316,15 @@ describe("prioridad de las tareas (alta, media, baja)", () => {
     expect(escrituras.find((e) => e.url.endsWith("/Tasks") && e.method === "POST")?.body.Priority).toBe("High");
   });
 
+  it("la siguiente tarea lleva asunto Y descripción (campo «Descripción» de Zoho)", async () => {
+    await prepararBorrador(env, TAREA, { f: zoho as never }, NOW);
+    await activar();
+    await aplicarEnZoho(env, TAREA, { nota: "n", tareaSiguiente: "Revisar si confirmó día", descripcion: "Si ya confirmó, preparo el enlace. Si no, le propongo dos horarios." }, { f: zoho as never }, NOW);
+    const b = escrituras.find((e) => e.url.endsWith("/Tasks") && e.method === "POST")?.body;
+    expect(b?.Subject).toBe("Revisar si confirmó día");
+    expect(b?.Description).toBe("Si ya confirmó, preparo el enlace. Si no, le propongo dos horarios.");
+  });
+
   it("Maricela puede elegir la fecha de la siguiente tarea (no una pasada ni a más de 180 días)", async () => {
     await prepararBorrador(env, TAREA, { f: zoho as never }, NOW);
     await activar();

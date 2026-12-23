@@ -70,6 +70,13 @@ describe("oportunidades: pareja SV ↔ Vivecasa", () => {
     expect(p.ok && p.pareja.id).toBe(VC);
   });
 
+  it("la tarea nueva de la oportunidad lleva la descripción", async () => {
+    const r = await aplicarEnOportunidad(env, T1, { ...entrada, descripcion: "Reviso si firmó y, si no, la llamo." }, NOW, zoho);
+    expect(r.ok).toBe(true);
+    const tareas = escrituras.filter((e) => e.url.endsWith("/Tasks") && e.method === "POST");
+    expect(tareas.every((t) => t.body["Description"] === "Reviso si firmó y, si no, la llamo.")).toBe(true);
+  });
+
   it("deja nota y tarea en las dos oportunidades y completa la tarea de hoy", async () => {
     const r = await aplicarEnOportunidad(env, T1, entrada, NOW, zoho);
     expect(r.ok).toBe(true);

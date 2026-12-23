@@ -257,6 +257,8 @@ export async function parejaDe(env: Env, deal: DealZoho, f?: FetchFn, now = Date
 export interface EntradaOp {
   nota: string;
   tareaSiguiente: string;
+  /** Descripción de la siguiente tarea (campo «Descripción» de Zoho). */
+  descripcion?: string;
   fecha: string;
   prioridad?: string;
   copiar: boolean;
@@ -290,6 +292,7 @@ export async function aplicarEnOportunidad(env: Env, tareaId: string, entrada: E
   if (!(await escrituraActiva(env))) return { ok: false, error: "Zoho está en modo solo lectura. Avísale a Brayan para activar la escritura.", pasos: {} };
   const nota = entrada.nota.replace(/\s+/g, " ").trim();
   const asunto = entrada.tareaSiguiente.replace(/\s+/g, " ").trim();
+  const descripcion = (entrada.descripcion ?? "").replace(/\s+/g, " ").trim();
   if (!nota && !asunto) return { ok: false, error: "Escribe la nota o la siguiente tarea (o las dos).", pasos: {} };
   if (asunto && !/^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha)) return { ok: false, error: "Elige la fecha de la siguiente tarea.", pasos: {} };
   const db = new Db(env.DB);
@@ -332,10 +335,10 @@ export async function aplicarEnOportunidad(env: Env, tareaId: string, entrada: E
       if (pareja) aCerrar.push(...(await vencidasDe(env, pareja.id, hoy, excl, f, now)).slice(0, 20));
     }
     if (nota && !pasos.nota) { await crearNotaDeal(env, deal, nota, f, now); pasos.nota = true; await guardar(); }
-    if (asunto && !pasos.tarea) { const nid = await crearTareaDeal(env, deal, { asunto, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tarea = true; pasos.nuevas = [...(pasos.nuevas ?? []), nid].filter(Boolean); await guardar(); }
+    if (asunto && !pasos.tarea) { const nid = await crearTareaDeal(env, deal, { asunto, descripcion, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tarea = true; pasos.nuevas = [...(pasos.nuevas ?? []), nid].filter(Boolean); await guardar(); }
     if (pareja) {
       if (nota && !pasos.notaPareja) { await crearNotaDeal(env, pareja, nota, f, now); pasos.notaPareja = true; await guardar(); }
-      if (asunto && !pasos.tareaPareja) { const nid = await crearTareaDeal(env, pareja, { asunto, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tareaPareja = true; pasos.nuevas = [...(pasos.nuevas ?? []), nid].filter(Boolean); await guardar(); }
+      if (asunto && !pasos.tareaPareja) { const nid = await crearTareaDeal(env, pareja, { asunto, descripcion, fecha: fechaFinal, prioridad: prio }, f, now); pasos.tareaPareja = true; pasos.nuevas = [...(pasos.nuevas ?? []), nid].filter(Boolean); await guardar(); }
     }
     if (!pasos.completada && !ESTADOS_HECHOS.includes(t.estado)) { await completarTarea(env, tareaId, f, now); pasos.completada = true; await guardar(); }
     for (const v of aCerrar) {
@@ -385,6 +388,8 @@ export async function formularioOp(env: Env, tareaId: string, now = Date.now(), 
       <textarea name="nota" rows="3" class="crm-in" style="width:100%;font-size:12px;margin:3px 0 6px" placeholder="Qué hice y en qué quedamos"></textarea>
       <label style="font-size:11.5px;color:var(--cream)"><b>Siguiente tarea</b></label>
       <input name="tarea_siguiente" class="crm-in" style="width:100%;font-size:12px;margin:3px 0 6px" placeholder="Llamarlo para…">
+      <label style="font-size:11.5px;color:var(--cream)"><b>Descripción de la tarea</b> (opcional; en Zoho va en «Descripción»)</label>
+      <textarea name="descripcion_siguiente" rows="2" class="crm-in" style="width:100%;font-size:12px;margin:3px 0 6px" placeholder="Qué reviso y qué hago según lo que encuentre"></textarea>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="date" name="fecha" min="${esc(hoy)}" value="${esc(masDias(hoy, 3))}" class="crm-in" style="font-size:12px">
         <select name="prioridad" class="crm-in" style="font-size:12px">${PRIORIDADES.map((x) => `<option value="${x}"${x === "media" ? " selected" : ""}>${ETIQ_PRIORIDAD[x].txt}</option>`).join("")}</select></div>
       ${copiar}
