@@ -213,7 +213,7 @@ export async function runYcloudDiag(env: Env): Promise<void> {
       const quita = (o: any, d = 0): any => (o && typeof o === "object" ? (Array.isArray(o) ? o.slice(0, 3).map((x) => quita(x, d + 1)) : Object.fromEntries(Object.entries(o).slice(0, 25).map(([k, v]) => [k, /link|url|body|text|payload|sig/i.test(k) ? "(oculto)" : d > 3 ? typeof v : quita(v, d + 1)]))) : typeof o === "string" ? o.slice(0, 40) : o);
       const res: Record<string, unknown> = {};
       for (const ruta of rutas) {
-        if (!ruta.startsWith("/whatsapp/")) { res[ruta] = "la ruta debe empezar por /whatsapp/"; continue; }
+        if (!ruta.startsWith("/whatsapp/") && ruta !== "/balance") { res[ruta] = "la ruta debe empezar por /whatsapp/ (o ser /balance)"; continue; }
         const r = await ycloud(env, ruta);
         res[ruta.slice(0, 70)] = { status: r.status, claves: Object.keys(r.json ?? {}), recorte: quita(r.json) };
       }
