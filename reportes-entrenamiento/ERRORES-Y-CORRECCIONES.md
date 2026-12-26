@@ -7,18 +7,16 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 ## Abiertos (de más a menos costoso)
 | # | Error | Frase o acción correcta | Veces visto | Última vez | Prácticas sin repetirlo |
 |---|---|---|---|---|---|
-| E44 | Precio pedido en el mensaje 2 (SV): el coach castiga darlo y aplazarlo; aplazarlo con cliente escéptico dio 63 y suspensión (T20-5) | La cifra en una línea y, en el mismo mensaje, permiso para unas preguntas; el valor después, con el riesgo concreto del cliente (T20-9: Valor 76, sin fricción) | 9 | 24 dic (T20-1, 3, 5, 7, 9) | 0 |
-| E35 | Plazo sin preguntar en SV (reabre C51: en VC sí se pregunta) | En el bloque de vivienda de SV: "¿se ve firmando en seis meses o en un año?" | 7 | 24 dic (T20-1, T20-5) | 4 |
-| E47 | Historial de crédito sin preguntar | Después del ingreso: "¿cómo está su historial de crédito allá, paga todo al día?" | 2 | 24 dic (T20-9, T20-10) | 0 |
-| E48 | VC: proyectos sin el techo en dólares ni la pregunta de acabados antes → catálogo de cuatro (T20-2, suspensión) o pivote (T20-10) | Antes del primer proyecto: "¿hasta cuánto quieren llegar?" y "¿listo o en obra gris?"; una recomendada y una de contraste; la nueva reemplaza a una | 2 | 24 dic (T20-2, T20-10) | 0 |
-| E38 | Dolor en una capa: la segunda pregunta fue de plan y no de dolor (T20-9); con perfil D, profundizar en resultado | Segunda pregunta: "¿por qué ahora y no hace dos años?" (T20-10 la sacó); con D: "¿qué tendría que pasar para que esta vez no quede en nada?" | 7 | 24 dic (T20-7, T20-8, T20-9) | 1 |
-| E49 | Aceptar "mándeme información" o una cita tentativa sin compromiso (T20-2, Cierre 60; T20-5, suspensión) | Preguntar qué no le cuadra; dejar la cita apartada con salida ("si no le convence, me la cancela con un mensaje") | 2 | 24 dic (T20-5) | 5 |
-| E50 | Pedir documentos para la videollamada gratis (T20-7: "¿por qué papeles si es gratis?") | Para la llamada, solo los números aproximados; sin papeles | 1 | 24 dic (T20-7) | 3 |
-| E41 | Vivienda actual metida en un bloque y sin respuesta (T20-3) o saltada por la prisa (T20-6) | En el primer bloque, una línea: "¿allá arriendan, y en Colombia tienen algo a su nombre?"; si no responde, se repite | 7 | 24 dic (T20-3, T20-6) | 4 |
+| E52 | VC: constructora que el coach no reconoce como aliada (Nuva Park, Connect Living; están en ViveHome) y la estratégica sin revisar por nombre primero (T21-10, dos suspensiones) | Estratégica primero, por nombre y con su limitación ("el que más se acerca es X, pero…"); después otras aliadas (Prodesa, Bienes y Bienes, Jaramillo Mora, Las Galias); si nada encaja, "¿qué soltaría?" | 1 | 26 dic (T21-10) | 0 |
+| E51 | VC: proyecto por encima del techo del cliente (T21-2, Valor 48; en T21-10, Celeste 8.000 arriba como recomendada) | Mostrar solo lo que cabe; lo que no cabe, solo como descarte con su cifra, y preguntar qué soltaría | 2 | 26 dic (T21-2, T21-10) | 0 |
+| E53 | VC: el costo del crédito y el estatus en mal momento: tarde, después de la cita, genera "eso no lo mencionó" (T21-8); temprano, con un inversionista que no pidió crédito, genera "no me venda otra cosa" (T21-10) | Primero "¿el 70% lo paga de contado o financiado?"; si es financiado, el estatus y el costo en una línea, antes de proponer la cita | 2 | 26 dic (T21-8, T21-10) | 0 |
+| E54 | Inversionista: proyecto presentado sin el dato de arriendo de la zona (T21-10, Rionegro) | Para quien compra para arrendar, el arriendo es el filtro: si no lo tengo, prometerlo por escrito antes de presentar el proyecto | 1 | 26 dic (T21-10) | 0 |
+| E55 | Decisor sin profundizar: "yo manejo esto", "decido solo" o la pareja que aparece como condición (T21-6, 7, 8, 9) | Con pareja: "¿qué dice ella, y qué la convencería?"; con "decido solo": "¿le consultaría a alguien antes de pagar?" (T21-10 lo hizo) | 4 | 26 dic (T21-9) | 1 |
 | — | **Pendiente de aclarar con Maricela:** en Ruta C, ¿quien atiende vivienda pregunta estatus migratorio? T14-6 suspendió por perfil de crédito; T15-8 lo marcó como el error más costoso por no preguntarlo. Mientras tanto: estatus y vivienda propia sí (filtros); ingresos, deudas y score, al especialista | — | — | — | — |
 | — | **Pendiente de aclarar con Maricela:** qué cubren los 45 dólares no reembolsables, para poder decirlo cuando el cliente pregunta (T16-10, T18-7, T18-9; el coach sugiere una explicación no verificada) y qué pasa con el pago si una entidad aprueba con condiciones que el cliente no acepta (T18-7) | — | — | — | — |
 | — | **Pendiente de aclarar con Maricela:** cuando el cliente pide el precio dos veces en los primeros mensajes, ¿se da entero o se aplaza? El coach castiga las dos (T18-1, 3, 5; T19-3, 5, 7, 9) y REGLAS-DURAS A.1 (de la maratón) dice darlo en el mismo mensaje | — | — | — | — |
 | — | **Pendiente de aclarar con Maricela:** ¿se puede ofrecer la EVF sola como respuesta a "¿cómo saben que califico antes de cobrarme?"? El coach la pidió en T16-10, T17-3 y T17-5; no se usa mientras no esté verificado | — | — | — | — |
+| — | **Pendiente de aclarar con Maricela:** ¿qué constructoras de ViveHome puede recomendar un EI? En T21-10 el coach suspendió dos veces por Nuva Park (Arquitectura y Concreto) y Connect Living (Maz), que están en ViveHome, y dijo que el portafolio son las aliadas (Bolívar, Jaramillo Mora, Prodesa, Bienes y Bienes, Las Galias). En T21-4 (Entresoles) y T21-6 (Ezzenti, Londoño Gómez) no lo marcó. Mientras tanto: estratégicas y aliadas nombradas por el coach primero | — | — | — | — |
 
 ## Corregidos (no reaparecer)
 | # | Error | Corregido desde |
@@ -83,6 +81,17 @@ Si un error corregido reaparece, vuelve a "Abiertos" con sus veces sumadas.
 | C56 | Los 45 explicados tarde o vagos (antes E42) | tanda 20 ("los 45 están dentro de los 495" dicho completo cuando se preguntó) |
 | C57 | Contrato sin validar (T20-6) | tanda 20 (P7 a P10, el "¿le parece?" con el sí del cliente antes de la primera pregunta) |
 | C58 | Tercero que "opina" sin explorar (T20-4) | tanda 20 (P8 y P10: "¿los apoya o los frena?" al oírlo, con visita a la sala de ventas) |
+| C59 | Precio pedido temprano en SV (antes E44, 10 veces) | tanda 21 (cifra entera, con el porqué atado al dolor del cliente; P9 sin fricción ni comentario del coach; P8 a P10 sin repetirlo) |
+| C60 | Plazo sin preguntar en SV (antes E35) | tanda 21 (preguntado en las cinco SV, con ciudad y nuevo/usado en el mismo turno) |
+| C61 | Historial de crédito sin preguntar (antes E47) | tanda 21 (preguntado en las diez) |
+| C62 | VC sin el techo ni los acabados antes de los proyectos (antes E48) | tanda 21 (preguntados en las cinco VC; el error que quedó es otro: E51) |
+| C63 | Dolor en una capa (antes E38) | tanda 21 (P6 a P10 en dos capas, con "¿por qué ahora?"; la regla nueva de volver al dolor tras el precio salió de P5 y funcionó en P9) |
+| C64 | Aceptar "mándeme información" o cita tentativa (antes E49) | tanda 21 (las diez con cita apartada y salida; en P10, con fichas de tres puntos y cita apartada) |
+| C65 | Documentos para la videollamada gratis (antes E50) | tanda 21 ("sin papeles" en las diez) |
+| C66 | Vivienda actual (antes E41) | tanda 21 (P7 a P10: "¿arrienda allá, y en Colombia tiene o ha tenido algo?" en el primer bloque) |
+| C67 | Estatus supuesto porque el crédito ya estaba en trámite (T21-2) | tanda 21 (P4, P6, P8 y P10, preguntado) |
+| — | C55 (Viventa en el mensaje 2) reapareció en T21-4 al quitar la trayectoria por un comentario del coach (Valor 60); P5 a P10, otra vez en el mensaje 2. Se mantiene corregido | — |
 | — | Dato no verificado en T20-4: "no tiene que viajar ni sacar visa para comprar". La regla sigue: nada sobre trámites de compra que no esté verificado | — |
 | — | Proceso: en T19-3 se volvió a enviar por accidente un mensaje con solo "x" (un comando de prueba que usó el script de envío) y el simulador suspendió. Regla: el script de envío nunca se usa para pruebas | — |
 | — | Proceso: en T17-7 se envió por accidente un mensaje con solo "x" (un envío equivocado en el script). Un mensaje por envío, revisado antes | — |
+| — | Proceso: en T21-10 el simulador mostró al iniciar el perfil interno del cliente y sus datos de CRM, que son ficticios. No se usaron para perfilar ni se copiaron al repo. Regla: si vuelve a pasar, se ignora y se pregunta igual | — |
