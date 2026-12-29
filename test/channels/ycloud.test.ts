@@ -473,3 +473,39 @@ describe("regla fija: nunca a números colombianos", () => {
     expect(out).toEqual([]);
   });
 });
+
+describe("botones y archivos (ticket 6A0B7E)", () => {
+  it("el tap en un botón entra como texto", async () => {
+    const tap = { from: "521", type: "interactive", interactive: { button_reply: { id: "b1", title: "Sí, confirmar" } } };
+    expect((await parseYCloudEvents(inbound(tap) as any, env, ORIGIN))[0].text).toBe("Sí, confirmar");
+  });
+
+  it("manda botones nativos en el último mensaje", async () => {
+    const fetchMock = vi.fn(async (_u: any, _i?: any) => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    await ycloudAdapter.sendReply(
+      { channel: "ycloud", channelUserId: "521", chunks: ["Hola", "¿Confirmas?"], interChunkDelayMs: 0, buttons: [{ title: "Sí", payload: "si" }] },
+      { ...env, YCLOUD_WA_FROM: "+528" },
+    );
+    const [a, b] = fetchMock.mock.calls.map((c) => JSON.parse((c[1] as any).body));
+    expect(a.type).toBe("text");
+    expect(b.interactive.action.buttons[0].reply).toEqual({ id: "si", title: "Sí" });
+    vi.unstubAllGlobals();
+  });
+
+  it("reintenta el archivo que YCloud todavía no tiene listo", async () => {
+    const espera = vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void) => (fn(), 0)) as any);
+    const now = Date.now();
+    const fetchMock = vi.fn(async () => new Response(null, { status: 404 }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 502 }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    fetchMock.mockResolvedValueOnce(new Response("bytes") as any);
+    vi.stubGlobal("fetch", fetchMock);
+    const exp = String(now + 60_000);
+    const res = await serveYCloudMedia("m1", exp, await hmacHex("whsec", `m1.${exp}`), env);
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    vi.unstubAllGlobals();
+    espera.mockRestore();
+  });
+});

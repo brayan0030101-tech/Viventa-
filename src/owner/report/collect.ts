@@ -6,6 +6,7 @@
  * que la IA usa para escribir insights reales (no inventa).
  */
 import type { Env } from "../../env";
+import { tzOffsetSeconds } from "../../admin/format";
 import { Db } from "../../db/client";
 import { NOT_TEST_CONV, NOT_TEST_REF, NOT_TEST_REF_NULLABLE } from "../../db/testFilter";
 
@@ -35,7 +36,7 @@ export interface ReportContext {
   analyzed: number;
   sentiment: Sentiment;
   botRating: number | null; // promedio bot_score 1-5
-  hourly: number[]; // 24 buckets (UTC) de mensajes de clientes
+  hourly: number[]; // 24 buckets (hora del negocio) de mensajes de clientes
   peakHour: number | null;
   topics: { name: string; count: number }[];
   missedQuestions: string[];
@@ -128,7 +129,7 @@ export async function collectReportContext(env: Env, now: number): Promise<Repor
   }
   const analyzed = insightRows.length;
 
-  // Actividad por hora (UTC) + follow-ups + reseñas + tendencia 7 días.
+  // Actividad por hora + follow-ups + reseñas + tendencia 7 días.
   const [msgRows, followupsSent, reviewsRequested, trendRows] = await Promise.all([
     db.all<{ created_at: number }>(
       `SELECT created_at FROM messages WHERE created_at > ? AND role = 'user' AND ${NOT_TEST_REF}`,
@@ -142,9 +143,10 @@ export async function collectReportContext(env: Env, now: number): Promise<Repor
     ),
   ]);
 
+  const tzMs = tzOffsetSeconds(env, now) * 1000;
   const hourly = new Array(24).fill(0) as number[];
   for (const m of msgRows) {
-    const h = new Date(m.created_at).getUTCHours();
+    const h = new Date(m.created_at + tzMs).getUTCHours();
     if (h >= 0 && h < 24) hourly[h]++;
   }
   const peakVal = Math.max(0, ...hourly);

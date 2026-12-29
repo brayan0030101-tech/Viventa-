@@ -3,7 +3,7 @@
 // Mismo ecosistema Graph que Meta (Messenger/IG), pero el formato del webhook y
 // del envío son DISTINTOS:
 //  • Entrante: object "whatsapp_business_account" → entry[].changes[].value.messages[]
-//    (los recibos de entrega/lectura vienen en value.statuses[] y se ignoran).
+//    (los recibos de entrega/lectura vienen en value.statuses[]: parseWhatsAppStatuses).
 //  • Envío: POST graph.facebook.com/<PHONE_NUMBER_ID>/messages con el token del
 //    system user/WABA y { messaging_product:"whatsapp", to, type:"text", text }.
 //
@@ -11,7 +11,7 @@
 // (Bearer) → url, y GET url (Bearer) → bytes. Para reusar transcribe/vision sin
 // tocarlas, lo servimos por un proxy FIRMADO (/webhooks/whatsapp/media/:id): la
 // URL es pública pero con HMAC + expiración, y el token queda del lado del server.
-import type { ChannelAdapter, IncomingMessage, OutgoingReply, SendOptions } from "./shared";
+import type { ChannelAdapter, IncomingMessage, OutgoingReply, ReplyButton, SendOptions, SendResult } from "./shared";
 import { reportSendFailure } from "./shared";
 import type { Env } from "../env";
 
@@ -35,6 +35,21 @@ interface WaMessage {
   };
 }
 
+interface WaStatusError {
+  code?: number;
+  title?: string;
+  message?: string;
+  error_data?: { details?: string };
+}
+
+interface WaStatus {
+  id?: string;
+  status?: string;
+  timestamp?: string | number;
+  recipient_id?: string;
+  errors?: WaStatusError[];
+}
+
 interface WaChange {
   field?: string;
   value?: {
@@ -42,7 +57,7 @@ interface WaChange {
     metadata?: { phone_number_id?: string; display_phone_number?: string };
     contacts?: { profile?: { name?: string }; wa_id?: string }[];
     messages?: WaMessage[];
-    statuses?: unknown[];
+    statuses?: WaStatus[];
   };
 }
 
@@ -157,6 +172,67 @@ export async function parseWhatsAppEvents(
   return out;
 }
 
+export interface WhatsAppStatusEvent {
+  wamid: string;
+  status: string;
+  /** Unix en milisegundos. */
+  timestamp: number;
+  recipientId?: string;
+  errorCode?: number;
+  errorTitle?: string;
+}
+
+function unixToMs(ts: string | number | undefined, fallback: number): number {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return n < 1e12 ? n * 1000 : n;
+}
+
+/**
+ * Recibos de entrega de un webhook de WhatsApp Cloud.
+ * Meta manda sent, delivered, read y failed (con errors[].code, p.ej. 131047)
+ * en value.statuses[], a veces solos y a veces junto a messages[].
+ */
+export function parseWhatsAppStatuses(body: WaWebhookBody, now = Date.now()): WhatsAppStatusEvent[] {
+  const out: WhatsAppStatusEvent[] = [];
+  for (const entry of body.entry ?? []) {
+    for (const change of entry.changes ?? []) {
+      if (change.field && change.field !== "messages") continue;
+      const statuses = change.value?.statuses;
+      if (!Array.isArray(statuses)) continue;
+      for (const s of statuses) {
+        const wamid = s?.id ? String(s.id) : "";
+        const status = s?.status ? String(s.status).toLowerCase() : "";
+        if (!wamid || !status) continue;
+        const err = Array.isArray(s.errors) ? s.errors[0] : undefined;
+        out.push({
+          wamid,
+          status,
+          timestamp: unixToMs(s.timestamp, now),
+          recipientId: s.recipient_id ? String(s.recipient_id) : undefined,
+          errorCode: typeof err?.code === "number" ? err.code : undefined,
+          errorTitle: err?.title || err?.message || undefined,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+interface GraphSendBody {
+  messages?: { id?: string }[];
+}
+
+function readWamid(raw: string): string | undefined {
+  try {
+    const parsed = JSON.parse(raw) as GraphSendBody;
+    const id = parsed.messages?.[0]?.id;
+    return id ? String(id) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Sirve el media entrante de WhatsApp Cloud: valida la firma HMAC + expiración,
  * resuelve el media_id contra Graph (Bearer) y devuelve los bytes. Público pero
@@ -193,6 +269,25 @@ export async function serveWhatsAppMedia(
   return new Response(fileRes.body, { status: 200, headers: { "Content-Type": contentType } });
 }
 
+/** Texto, o texto con botones, en el formato de la Cloud API (YCloud usa el mismo). */
+export function whatsappTextOrButtons(body: string, buttons?: ReplyButton[]) {
+  if (!buttons?.length) return { type: "text", text: { preview_url: false, body } };
+  if (body.length > 1024) {
+    const list = buttons.map((b, n) => `${n + 1}) ${b.title}`).join("\n");
+    return { type: "text", text: { preview_url: false, body: `${body}\n\n${list}` } };
+  }
+  return {
+    type: "interactive",
+    interactive: {
+      type: "button",
+      body: { text: body },
+      action: {
+        buttons: buttons.map((b, n) => ({ type: "reply", reply: { id: b.payload || `btn:${n}`, title: b.title } })),
+      },
+    },
+  };
+}
+
 export const whatsappAdapter: ChannelAdapter = {
   // Existe por la interfaz ChannelAdapter; el webhook /webhooks/whatsapp usa
   // parseWhatsAppEvents directamente (un POST puede traer varios mensajes).
@@ -204,7 +299,8 @@ export const whatsappAdapter: ChannelAdapter = {
     return first;
   },
 
-  async sendReply(reply: OutgoingReply, env: Env, opts?: SendOptions): Promise<void> {
+  async sendReply(reply: OutgoingReply, env: Env, opts?: SendOptions): Promise<SendResult | void> {
+    let providerMessageId: string | undefined;
     const phoneId = env.WHATSAPP_PHONE_NUMBER_ID;
     const token = env.WHATSAPP_ACCESS_TOKEN;
     if (!phoneId || !token) {
@@ -218,36 +314,13 @@ export const whatsappAdapter: ChannelAdapter = {
       // reply buttons (máx 3, títulos ≤20 — sender.ts ya lo garantiza). El body
       // interactivo de Meta tope a 1024 chars: si el chunk es más largo, cae a
       // texto con lista numerada — jamás arriesgar el envío por unos botones.
-      const cabeBotones = !!reply.buttons?.length && reply.chunks[i].length <= 1024;
-      const esUltimoConBotones = cabeBotones && i === reply.chunks.length - 1;
-      const textoPlano =
-        !!reply.buttons?.length && !cabeBotones && i === reply.chunks.length - 1
-          ? `${reply.chunks[i]}\n\n${reply.buttons.map((b, n) => `${n + 1}) ${b.title}`).join("\n")}`
-          : reply.chunks[i];
-      const payload = esUltimoConBotones
-        ? {
-            messaging_product: "whatsapp",
-            recipient_type: "individual",
-            to: reply.channelUserId,
-            type: "interactive",
-            interactive: {
-              type: "button",
-              body: { text: reply.chunks[i] },
-              action: {
-                buttons: reply.buttons!.map((b, n) => ({
-                  type: "reply",
-                  reply: { id: b.payload || `btn:${n}`, title: b.title },
-                })),
-              },
-            },
-          }
-        : {
-            messaging_product: "whatsapp",
-            recipient_type: "individual",
-            to: reply.channelUserId,
-            type: "text",
-            text: { preview_url: false, body: textoPlano },
-          };
+      const isLast = i === reply.chunks.length - 1;
+      const payload = {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: reply.channelUserId,
+        ...whatsappTextOrButtons(reply.chunks[i], isLast ? reply.buttons : undefined),
+      };
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -258,6 +331,7 @@ export const whatsappAdapter: ChannelAdapter = {
       // strict (mensaje humano desde la app) además lanza: la app necesita ese
       // motivo y nada debe quedar persistido.
       if (!res.ok) await reportSendFailure("whatsapp sendReply", res, opts);
+      else providerMessageId ??= readWamid(await res.text().catch(() => ""));
     }
     // Galería: cada archivo va como mensaje propio DESPUÉS del texto (image/audio
     // por link — jpg/png ≤5MB, audio aac/mp3/ogg-opus ≤16MB; el /media/:id del
@@ -289,6 +363,7 @@ export const whatsappAdapter: ChannelAdapter = {
       });
       if (!res.ok) await reportSendFailure("whatsapp media send", res, opts);
     }
+    if (providerMessageId) return { providerMessageId };
   },
 };
 

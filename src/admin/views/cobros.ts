@@ -3,6 +3,7 @@
 // Empty states: si no está conectado Stripe / falta el link de Google, guía a
 // conectarlo en vez de mostrar una tabla vacía sin contexto.
 import type { Env } from "../../env";
+import { fmtDate, fmtDateTime } from "../format";
 import { traductor, type Traductor } from "../i18n";
 import { Db } from "../../db/client";
 import { SettingsRepo, SETTING_KEYS } from "../../db/settings";
@@ -144,7 +145,7 @@ export async function renderCobros(env: Env): Promise<string> {
     const list = rows
       .map((r) => {
         const st = STATUS[r.status] ?? { label: r.status.toUpperCase(), color: "var(--muted)" };
-        const when = new Date((r.status === "paid" && r.paid_at ? r.paid_at : r.created_at)).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        const when = fmtDateTime(r.status === "paid" && r.paid_at ? r.paid_at : r.created_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, env);
         const who = r.channel_user_id ? `${r.channel ?? ""} · ${r.channel_user_id.slice(-8)}` : "—";
         const desc = (r.description ?? tr("cobros.cobroGenerico")).replace(/[<>]/g, "");
         const openConv = r.conversation_id ? `<a href="/admin/conversations?c=${encodeURIComponent(r.conversation_id)}" class="text-dim" style="font-size:11px" title="${esc(tr("cobros.verConversacionTitulo"))}">${esc(tr("cobros.verChat"))}</a>` : "";
@@ -172,7 +173,7 @@ export async function renderCobros(env: Env): Promise<string> {
     );
   } else {
     reseñasBody = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
-      ${statCard(esc(tr("cobros.statResenasPedidas")), String(reviews?.n ?? 0), reviews?.last ? `${esc(tr("cobros.ultimaFecha"))} ${new Date(reviews.last).toLocaleDateString("es-MX")}` : esc(tr("cobros.resenasNinguna")))}
+      ${statCard(esc(tr("cobros.statResenasPedidas")), String(reviews?.n ?? 0), reviews?.last ? `${esc(tr("cobros.ultimaFecha"))} ${fmtDate(reviews.last, env)}` : esc(tr("cobros.resenasNinguna")))}
       ${statCard(esc(tr("cobros.statEstado")), reviewsOn ? esc(tr("cobros.estadoActivo")) : esc(tr("cobros.estadoApagado")), reviewsOn ? "" : esc(tr("cobros.prendeloEnConfig")))}
     </div>
     <div class="text-dim" style="font-size:11.5px;margin-top:10px">${esc(tr("cobros.tuLink"))} <a href="${reviewUrl.replace(/"/g, "&quot;")}" target="_blank" rel="noopener">${reviewUrl.replace(/[<>]/g, "")}</a>

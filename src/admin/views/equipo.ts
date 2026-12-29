@@ -3,6 +3,7 @@
 // bot white-label a un cliente (Modo Agencia). También las páginas sueltas de
 // login e invitación (fuera del layout: ahí todavía no hay sesión).
 import type { Env } from "../../env";
+import { fmtDateTime } from "../format";
 import { traductor } from "../i18n";
 import { layout } from "./layout";
 import { resolveBranding } from "../branding";
@@ -249,10 +250,8 @@ export function renderRestablecer(env: Env, token: string, opts: { error?: strin
 
 export function renderBitacora(env: Env, rows: AuditRow[]): string {
   const t = traductor(env);
-  const fecha = (ts: number) => {
-    try { return new Intl.DateTimeFormat(env.BOT_LANGUAGE || "es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(ts)); }
-    catch { return new Date(ts).toISOString().slice(0, 16); }
-  };
+  const fecha = (ts: number) =>
+    fmtDateTime(ts, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }, env);
   const filas = rows.map((r) => `
     <tr style="border-top:1px solid var(--line)">
       <td style="padding:8px 12px;font-size:12px;color:var(--dim);white-space:nowrap">${esc(fecha(r.at))}</td>

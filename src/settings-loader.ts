@@ -3,7 +3,8 @@ import { Db } from "./db/client";
 import { SettingsRepo, SETTING_KEYS } from "./db/settings";
 import { systemPromptFromEnv } from "./system-prompt";
 import { descripcionIdioma, ESPEJO } from "./idioma";
-import { renderBusinessContext, renderBusinessHoursBlock, type BusinessHours } from "./businessContext";
+import { isValidTimezone, renderBusinessContext, renderBusinessHoursBlock, type BusinessHours } from "./businessContext";
+import { botTimezone } from "./time/dateAnchor";
 import { renderFaqsBlock, sanitizeFaqs } from "./faqs";
 import {
   sanitizePromo,
@@ -50,6 +51,10 @@ export interface AgentConfig {
   businessContext: string;
   /** Blindaje anti-invento activo: Pro Y no apagado (blindaje_enabled≠"off"). */
   blindajeEnabled: boolean;
+  /** Frase de espera escrita por el dueño (blindaje_reply). */
+  blindajeReply?: string;
+  /** Avisar al teléfono de cada mensaje, no solo cuando atiende una persona. */
+  pushAllMessages?: boolean;
   /** Rigor del Blindaje desde settings D1 (blindaje_mode); undefined → env decide. */
   blindajeMode?: "full" | "negaciones" | "off";
   /** Bóveda activa: Pro Y encendida (boveda_enabled="on", opt-in default off). */
@@ -169,9 +174,11 @@ export async function resolveAgentConfig(
   // ignora en silencio (fail-open: el prompt sigue con el texto de siempre).
   let businessContext = businessContextBase;
   const hoursRaw = get(SETTING_KEYS.businessHours);
+  let ownerTz: string | undefined;
   if (hoursRaw) {
     try {
       const parsed = JSON.parse(hoursRaw) as Partial<BusinessHours>;
+      if (isValidTimezone(parsed?.timezone)) ownerTz = parsed.timezone;
       if (parsed && typeof parsed === "object" && (parsed.days || parsed.mode || parsed.services)) {
         const rendered = renderBusinessHoursBlock(parsed as BusinessHours);
         if (rendered) businessContext = `${businessContextBase}\n\n${rendered}`;
@@ -197,7 +204,7 @@ export async function resolveAgentConfig(
       if (block) businessContext = `${businessContext}\n\n${block}`;
     } catch { /* malformed — ignore */ }
   };
-  appendInfo(SETTING_KEYS.promo, (p) => renderPromoBlock(sanitizePromo(p)));
+  appendInfo(SETTING_KEYS.promo, (p) => renderPromoBlock(sanitizePromo(p), new Date(), botTimezone(env, ownerTz)));
   appendInfo(SETTING_KEYS.location, (p) => renderLocationBlock(sanitizeLocation(p)));
   appendInfo(SETTING_KEYS.paymentMethods, (p) => renderPaymentMethodsBlock(sanitizePaymentMethods(p)));
   appendInfo(SETTING_KEYS.catalog, (p) => renderCatalogBlock(sanitizeCatalog(p)));
@@ -336,6 +343,8 @@ export async function resolveAgentConfig(
     botPaused,
     blindajeEnabled,
     blindajeMode,
+    pushAllMessages: get(SETTING_KEYS.pushMessages) === "all",
+    blindajeReply: get(SETTING_KEYS.blindajeReply)?.trim() || undefined,
     bovedaEnabled,
     enabledToolNames,
     temperature,

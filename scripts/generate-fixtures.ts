@@ -16,7 +16,7 @@
  *     throwing. CI and `kb:reindex` depend on this.
  *
  * Supported source extensions: .md, .mdx, .txt, .json
- *   - text files  -> one chunk per file (whole file as `content`)
+ *   - text files  -> se parten en trozos de ~1200 caracteres (src/kb/chunk.ts)
  *   - .json files -> if the file is an array of {id?, title?, content|text|body},
  *                    each entry becomes its own chunk; otherwise the raw JSON
  *                    string is stored as a single chunk.

@@ -156,7 +156,7 @@ async function zernioPlatforms(db: Db, channelUserIds: string[]): Promise<Map<st
 }
 
 /** `window` de UNA conversación: null si su canal no tiene ventana. */
-async function windowFor(
+export async function windowFor(
   db: Db,
   conv: { id: string; channel: string; channel_user_id: string },
   now: number,
@@ -1638,17 +1638,13 @@ inboxApi.get("/media/legacy/:messageId", async (c) => {
 
   const { unmaskTelegramToken } = await import("./telegramFiles");
   const url = unmaskTelegramToken(marker[1], c.env.TELEGRAM_BOT_TOKEN);
-  let res: Response;
-  try {
-    res = await fetch(url);
-  } catch {
-    return c.json({ ok: false, error: "media_gone" }, 410);
-  }
-  if (!res.ok || !res.body) return c.json({ ok: false, error: "media_gone" }, 410);
-  return new Response(res.body, {
+  const { fetchInboundMedia, sniffImageMime } = await import("./media/inbound");
+  const file = await fetchInboundMedia(url, c.env).catch(() => null);
+  if (!file) return c.json({ ok: false, error: "media_gone" }, 410);
+  return new Response(file.bytes, {
     status: 200,
     headers: {
-      "Content-Type": res.headers.get("content-type") || "image/jpeg",
+      "Content-Type": sniffImageMime(file.bytes) ?? file.mime,
       "Cache-Control": "private, max-age=300",
     },
   });

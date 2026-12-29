@@ -1,21 +1,10 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { binarioNpx, faltaSecret, validateDeployConfig, ensureMemberToolsFile, MEMBER_TOOLS_STUB } from "../scripts/deploy-check";
+import { WRANGLER_JS, faltaSecret, validateDeployConfig, ensureMemberToolsFile, MEMBER_TOOLS_STUB } from "../scripts/deploy-check";
 
-describe("cómo se llama a npx según el sistema", () => {
-  // Reportado desde Windows 11 + PowerShell el 28-jul-2026: el deploy se
-  // bloqueaba diciendo que faltaba un secret que SÍ existía. La causa era esto.
-  it("en Windows usa npx.cmd — execFileSync no puede correr un .cmd sin el sufijo", () => {
-    expect(binarioNpx("win32")).toBe("npx.cmd");
-  });
-
-  it("en Mac y Linux usa npx a secas", () => {
-    expect(binarioNpx("darwin")).toBe("npx");
-    expect(binarioNpx("linux")).toBe("npx");
-  });
-
-  it("un sistema desconocido no rompe: cae en npx", () => {
-    expect(binarioNpx("")).toBe("npx");
-    expect(binarioNpx("freebsd")).toBe("npx");
+describe("cómo se llama a Wrangler", () => {
+  it("usa el que instala el proyecto, sin npx (en Windows es un .cmd que Node no ejecuta)", () => {
+    expect(existsSync(WRANGLER_JS)).toBe(true);
   });
 });
 

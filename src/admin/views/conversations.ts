@@ -11,8 +11,9 @@
 // Truco de scroll: el contenedor de mensajes usa flex-col-reverse con los
 // mensajes en orden DESC, así el scroll queda pegado abajo aun cuando el
 // polling reemplaza el contenido.
+import { deliveriesForConversation, deliveryCaption, type DeliveryRow } from "../../db/deliveries";
 import type { Env } from "../../env";
-import { traductor, traductorNeutro, localePanel, type Traductor, type LocalePanel } from "../i18n";
+import { traductor, traductorNeutro, type Traductor } from "../i18n";
 import { Db } from "../../db/client";
 import { NOT_TEST_CONV, NOT_TEST_REF_NULLABLE, notTestConv } from "../../db/testFilter";
 import { InsightsRepo } from "../../db/insights";
@@ -20,6 +21,8 @@ import { sentimentBadgeMap } from "./insights";
 import { costOfUsage, type ModelId } from "../../pricing";
 import { channelLabel } from "../../channels/labels";
 import { contains } from "../../lib/search-sql";
+import { fmtDateTime } from "../format";
+import { panelText, stripMediaMarkers } from "../../lib/media-markers";
 import { layout } from "./layout";
 
 function esc(s: string): string {
@@ -113,14 +116,6 @@ function initialsOf(label: string): string {
   if (parts.length === 0) return "?";
   return parts.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "?";
 }
-
-/** El sello de hora de cada burbuja se formatea con el idioma del panel, no con es-MX fijo. */
-const LOCALE_FECHA: Record<LocalePanel, string> = {
-  "es-419": "es-MX",
-  "es-ES": "es-ES",
-  en: "en-US",
-  "pt-BR": "pt-BR",
-};
 
 /** WhatsApp gets info-blue, every other channel gets accent-2 amber — mirrors the mockup's WA/other split. */
 function channelColor(channel: string): string {
@@ -224,7 +219,7 @@ export async function renderInboxList(env: Env, p: InboxParams): Promise<string>
       }
       const selected = r.id === p.selectedId;
       const name = escapeHtml(r.display_name ?? r.channel_user_id ?? "—");
-      const preview = escapeHtml((r.last_msg ?? "").replace(/\s+/g, " ").slice(0, 60));
+      const preview = escapeHtml(panelText(r.last_msg ?? "").replace(/\s+/g, " ").slice(0, 60));
       const initials = initialsOf(r.display_name ?? r.channel_user_id ?? "?");
       const chanColor = channelColor(r.channel);
 
@@ -270,6 +265,13 @@ function mediaBubble(r: { id: string; kind: string; mime: string | null }): stri
       ? `<a href="${src}" target="_blank" rel="noopener"><img src="${src}" loading="lazy" style="max-width:220px;max-height:220px;display:block;border:1px solid var(--line);background:var(--panel2)"></a>`
       : `<a href="${src}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);padding:10px 14px;text-decoration:none;color:var(--cream);font-size:12px"><i data-lucide="file-text" width="18" height="18" style="color:var(--accent)"></i> ${escapeHtml((r.mime ?? "archivo").split("/").pop() ?? "archivo")}</a>`;
   return `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:78%">${inner}</div>`;
+}
+
+/** Lo que mandó el bot, con las fotos de la Galería a la vista. */
+function renderSalida(content: string): string {
+  const fotos = [...content.matchAll(/\[\[\s*media\s*:\s*(img_[a-z0-9]+)/gi)]
+    .map((m) => `<img src="/media/${m[1].toLowerCase()}" loading="lazy" alt="" style="max-width:220px;max-height:220px;display:block;margin-top:6px">`);
+  return escapeHtml(panelText(content)) + fotos.join("");
 }
 
 export async function renderThreadLive(env: Env, convId: string): Promise<string> {
@@ -380,12 +382,12 @@ export async function renderThreadLive(env: Env, convId: string): Promise<string
   </div>`;
 
   // Messages, DESC in the DOM + column-reverse = pinned to bottom.
-  const localeFecha = LOCALE_FECHA[localePanel(env)];
+  const deliveries = conv.channel === "whatsapp" ? await deliveriesForConversation(db, convId) : new Map<string, DeliveryRow>();
   const msgItems = msgs
     .map((m) => {
-      const time = new Date(m.created_at).toLocaleString(localeFecha, {
+      const time = fmtDateTime(m.created_at, {
         day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
-      });
+      }, env);
 
       // Tool chips (what the bot DID this turn) render above the bubble; in a
       // reversed column that means AFTER it in the DOM.
@@ -403,9 +405,9 @@ export async function renderThreadLive(env: Env, convId: string): Promise<string
       }
 
       if (m.role === "user") {
-        // Quita el marcador [IMAGE_URL: …] del texto: la imagen sale como su
-        // propia burbuja (Bóveda). Si el mensaje era solo la imagen, no hay texto.
-        const shown = m.content.replace(/\s*\[IMAGE_URL:[^\]]*\]/g, "").trim();
+        // Con Bóveda la imagen sale como su propia burbuja y aquí solo va el
+        // texto; sin ella, al menos se ve que mandó una foto.
+        const shown = panelText(env.MEDIA ? stripMediaMarkers(m.content) : m.content);
         const bubble = shown
           ? `<div style="background:var(--panel2);border:1px solid var(--line);padding:9px 13px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;color:var(--cream)">${escapeHtml(shown)}</div>`
           : "";
@@ -435,6 +437,8 @@ export async function renderThreadLive(env: Env, convId: string): Promise<string
 
       const isOwner = m.role === "owner";
       const cost = turnCost(m);
+      const delivery = deliveries.get(m.id);
+      const receipt = delivery ? deliveryCaption(delivery) : null;
       const meta = isOwner
         ? `${esc(tr("conversations.tu"))} · ${time}`
         : [m.model_used ? modelShort(m.model_used) : null, cost || null, time].filter(Boolean).join(" · ");
@@ -446,8 +450,8 @@ export async function renderThreadLive(env: Env, convId: string): Promise<string
         html: `
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:78%;margin-left:auto">
         ${chips}
-        <div style="${bubbleBg};padding:9px 13px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;color:var(--cream)">${escapeHtml(m.content)}</div>
-        <span style="font-size:9.5px;color:var(--dim)">${meta}</span>
+        ${panelText(m.content ?? "") ? `<div style="${bubbleBg};padding:9px 13px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;color:var(--cream)">${renderSalida(m.content)}</div>` : ""}
+        <span style="font-size:9.5px;color:var(--dim)">${meta}${receipt ? ` · <span style="color:${receipt.color};font-weight:600">${escapeHtml(receipt.text)}</span>` : ""}</span>
       </div>`,
       };
     });
@@ -491,7 +495,7 @@ function renderComposer(convId: string, tr: Traductor): string {
           style="display:flex;align-items:flex-end;gap:9px">
       <textarea name="text" id="reply-text" rows="2" required
                 placeholder="${esc(tr("conversations.responderPlaceholder"))}"
-                style="flex:1;background:var(--bg);border:1px solid var(--line);color:var(--cream);padding:10px 12px;font-size:12.5px;resize:none;outline:none"></textarea>
+                style="flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--cream);padding:10px 12px;font-size:12.5px;resize:none;outline:none"></textarea>
       <button type="button" hx-post="/admin/conversations/${id}/suggest" hx-target="#suggestion-box" hx-swap="innerHTML"
               class="chip" style="background:var(--panel2);border:1px solid var(--linelit);color:var(--accent-2);padding:11px 13px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px" title="${esc(tr("conversations.sugerirTooltip"))}">
         <i data-lucide="sparkles" width="13" height="13"></i> ${esc(tr("conversations.sugerir"))}
@@ -639,7 +643,7 @@ export async function renderInbox(env: Env, p: InboxParams): Promise<string> {
           ${list}
         </div>
       </div>
-      <div id="conv-pane" class="flex flex-col" style="min-height:0;background:var(--bg)">
+      <div id="conv-pane" class="flex flex-col" style="min-width:0;min-height:0;background:var(--bg)">
         ${rightPane}
       </div>
     </div>

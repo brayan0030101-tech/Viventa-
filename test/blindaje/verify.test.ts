@@ -446,3 +446,59 @@ describe("guardReply — veredictos", () => {
     expect(prompt).toContain("Vigila ÚNICAMENTE las NEGACIONES");
   });
 });
+
+describe("guardReply — corregir en vez de tapar (tickets 8AF60E, 67D586, D048B5, 1EB810)", () => {
+  const LARGA =
+    "¡Hola! Sí hacemos corte y barba, y puedes venir de martes a sábado. El corte cuesta $83. ¿Te aparto un lugar esta semana?";
+  const base = () => ({ turnUsedKb: true, kbPassages: KB_PASSAGES, conversationId: convId });
+
+  it("quita solo la frase sin respaldo y conserva lo demás", async () => {
+    generateTextMock.mockResolvedValue(verdict(false, "El corte cuesta $83."));
+    const r = await guardReply(env, { ...base(), replyText: LARGA });
+    expect(r.action).toBe("trimmed");
+    expect(r.finalText).toContain("de martes a sábado");
+    expect(r.finalText).toContain("¿Te aparto un lugar");
+    expect(r.finalText).not.toContain("83");
+    expect(r.finalText).toContain(safeConfirmReply("es"));
+  });
+
+  it("lo que escribió el dueño y la salida completa de una tool llegan al verificador", async () => {
+    generateTextMock.mockResolvedValue(verdict(true));
+    await guardReply(env, {
+      ...base(),
+      replyText: "La funda va de regalo y sale $999.",
+      systemPrompt: `${"x".repeat(40_000)}<custom_instructions>La funda va de REGALO</custom_instructions>`,
+      toolResults: [{ tool: "inventario", output: `${"y".repeat(6_000)} colchón $999` }],
+    });
+    const prompt = (generateTextMock.mock.calls[0][0] as { prompt: string }).prompt;
+    expect(prompt).toMatch(/<lo_que_escribio_el_dueno>\s*La funda va de REGALO/);
+    expect(prompt).toContain("colchón $999");
+    expect(prompt).toContain("ADMITIR QUE NO SE SABE");
+  });
+
+  it("usa la frase del dueño, o la del idioma en que contestaba el bot", async () => {
+    generateTextMock.mockResolvedValue(verdict(false, "the haircut is $83"));
+    const replyText = "Sure! The haircut is $83 for you.";
+    const own = await guardReply(env, { ...base(), replyText, waitingReply: "Se lo confirmo enseguida." });
+    expect(own.finalText).toBe("Se lo confirmo enseguida.");
+    const mirrored = await guardReply(env, { ...base(), replyText });
+    expect(mirrored.finalText).toBe(safeConfirmReply("en"));
+  });
+
+  it("no repite la misma frase ni abre otro ticket en la misma conversación", async () => {
+    generateTextMock.mockResolvedValue(verdict(false, "El corte cuesta $83."));
+    const replyText = "El corte cuesta $83.";
+    const first = await guardReply(env, { ...base(), replyText });
+    const second = await guardReply(env, { ...base(), replyText, mensajesDelNegocio: [first.finalText] });
+    expect(second.finalText).not.toBe(first.finalText);
+    expect(await new TicketsRepo(db).listOpen()).toHaveLength(1);
+  });
+
+  it("verificador caído: frena el precio que no existe en ninguna fuente", async () => {
+    generateTextMock.mockRejectedValue(new Error("caído"));
+    const r = await guardReply(env, { ...base(), replyText: LARGA });
+    expect(r.finalText).not.toContain("83");
+    const ok = await guardReply(env, { ...base(), replyText: "El corte cuesta $150." });
+    expect(ok.action).toBe("fail-open");
+  });
+});

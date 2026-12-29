@@ -37,6 +37,7 @@ export const twilioAdapter: ChannelAdapter = {
       fileUrl,
       fileMime,
       isOwnerMessage: false, // Twilio webhooks fire only for inbound messages
+      providerMessageId: form.get("MessageSid") ? `tw:${form.get("MessageSid")}` : undefined,
       receivedAt: Date.now(),
       rawPayload: Object.fromEntries(form.entries()),
     };
@@ -91,3 +92,21 @@ export const twilioAdapter: ChannelAdapter = {
     }
   },
 };
+
+/**
+ * Firma de Twilio: base64(HMAC-SHA1(AUTH_TOKEN, url + pares del formulario
+ * ordenados por nombre)). La URL tiene que ser la que Twilio tiene configurada.
+ */
+export async function twilioSignature(url: string, params: URLSearchParams, authToken: string): Promise<string> {
+  const names = [...new Set(params.keys())].sort();
+  const data = url + names.map((n) => params.getAll(n).map((v) => n + v).join("")).join("");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(authToken),
+    { name: "HMAC", hash: "SHA-1" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  return btoa(String.fromCharCode(...new Uint8Array(mac)));
+}

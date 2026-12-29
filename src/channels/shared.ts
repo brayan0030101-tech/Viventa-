@@ -47,7 +47,7 @@ export interface ReplyButton {
 // Canales que renderizan botones NATIVOS. El resto recibe el fallback numerado
 // en texto (sender.ts) — nada se rompe, nadie ve el marcador crudo.
 export const BUTTON_CHANNELS: ReadonlySet<ChannelId> = new Set([
-  "telegram", "whatsapp", "zernio", "messenger", "instagram", "ycloud",
+  "telegram", "whatsapp", "ycloud", "zernio", "messenger", "instagram",
 ]);
 
 // Archivo de la Galería (superpoder, ver skill/galeria.md) que el bot manda en
@@ -105,8 +105,8 @@ export interface OutgoingReply {
  *    REAL del proveedor (ventana de 24h, número inválido…) y el bot no debe
  *    persistir nada — si no, el dueño ve su mensaje en el hilo y jura que salió.
  *
- * `strict: true` lo usan SOLO los tres caminos humanos de api-inbox.ts (texto,
- * media y plantilla).
+ * `strict: true` lo usan SOLO los caminos humanos: api-inbox.ts (texto, media y
+ * plantilla) y la respuesta del panel web.
  */
 export interface SendOptions {
   strict?: boolean;
@@ -128,8 +128,13 @@ export async function reportSendFailure(
   if (opts?.strict) throw new Error(detalle);
 }
 
+/** Lo que devuelve un canal cuando el proveedor da un id de mensaje (WhatsApp Cloud: wamid). */
+export interface SendResult {
+  providerMessageId?: string;
+}
+
 export interface ChannelAdapter {
   parseIncoming(request: Request, env: any): Promise<IncomingMessage>;
-  sendReply(reply: OutgoingReply, env: any, opts?: SendOptions): Promise<void>;
+  sendReply(reply: OutgoingReply, env: any, opts?: SendOptions): Promise<SendResult | void>;
   showTyping?(channelUserId: string, env: any): Promise<void>;
 }

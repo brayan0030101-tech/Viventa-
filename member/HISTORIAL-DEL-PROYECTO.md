@@ -605,3 +605,8 @@
 
 ## 2026-12-23 — Saludo de Navidad masivo (`member/crm-navidad.local.ts`)
 - Plantilla Meta `viventa_navidad_2026` (aprobada). Destinatarios: candidatos (Leads) y contactos (Contacts) de Maricela en Zoho con teléfono internacional, sin Colombia, sin repetidos, primero los que ya hablaron con el bot. Tabla `crm_navidad`. APAGADO salvo `viventa_navidad_masivo = activo`; plantilla en el ajuste `viventa_tpl_navidad`; 3 por pasada, tope por día `viventa_navidad_max_dia` (100), 9–21 h del cliente, una vez por persona; excluye «No quiere ser contactado/número errado/sin datos», a quien dijo «No me interesa» a seguros y a conversaciones tomadas por una persona. Se detiene sola si el saldo de YCloud baja de 3 USD y avisa a Camila. NO escribe nada en Zoho. Diag: `zoho_diag_pedir = navidad_conteo` prepara y cuenta la lista sin enviar.
+
+## 2026-12-29 — Actualización de Forja 1.0.77 → 1.0.78
+- Fusión a tres bandas (original 1.0.77 / 1.0.78 / Viventa). Se mantienen las reglas de Maricela: silencio en vez de «algo falló», reintentos de IA, confirmación de videollamada, audios en español, nunca repetir «déjame confirmarlo», historial de 80 mensajes, tools propias.
+- De Forja llega: reintento de descargas de audio con 404, no alargar la pausa por echoes repetidos, fila de turnos sin cortarse a los 30 s (agents 0.37), modelos nuevos, recibos de WhatsApp Cloud (tablas nuevas, ya creadas en D1).
+- Zona horaria de member/config → Europe/Madrid. Pruebas: 2112 OK.

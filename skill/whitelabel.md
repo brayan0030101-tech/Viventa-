@@ -81,9 +81,11 @@ Pregunta de corrido, con ejemplos. No inventes su marca; si te da poco, insiste.
    - El **secundario** (`BRAND_ACCENT_2`) es un tono más claro del principal para
      degradados/glows. Si no lo tiene, derívalo tú (aclara el principal ~34% hacia
      blanco) y muéstraselo.
-4. **Tipografía.** Muéstrale la lista de arriba y que elija por vibra (ej. "Poppins =
+4. **Nombre de la pestaña Leads** (opcional). Si su negocio les dice de otra forma
+   ("Citas", "Pedidos", "Prospectos"), pon `LEADS_LABEL = "Citas"` en `[vars]`.
+5. **Tipografía.** Muéstrale la lista de arriba y que elija por vibra (ej. "Poppins =
    redonda y amigable", "Sora/Space Grotesk = técnica", "Montserrat = corporativa").
-5. **Logo.** Aquí va el PASO 2 completo — léelo con él (formato + cómo te lo pasa).
+6. **Logo.** Aquí va el PASO 2 completo — léelo con él (formato + cómo te lo pasa).
 
 ## PASO 2 — El logo (formato + de dónde sale)
 **Formato que te tiene que dar el logo:**

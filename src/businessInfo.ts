@@ -8,6 +8,7 @@
 //   location         → ubicación y cobertura (dónde están, domicilio/online, zonas)
 //   payment_methods  → formas de pago que acepta
 //   catalog          → servicios y precios (lista corta)
+import { DEFAULT_TZ, todayInTz } from "./time/resolveDate";
 
 // ── Oferta / promoción vigente ───────────────────────────────────────────────
 
@@ -31,16 +32,11 @@ export function sanitizePromo(v: unknown): PromoOffer {
   return { active: r.active === true, text, endsAt };
 }
 
-/** Fecha "YYYY-MM-DD" de `now` en UTC (las ISO ordenan lexicográficamente). */
-function isoDay(now: Date): string {
-  return now.toISOString().slice(0, 10);
-}
-
 /** Bloque para el prompt. Vacío si no está activa, no tiene texto, o ya venció.
  *  `now` inyectable para tests. */
-export function renderPromoBlock(promo: PromoOffer, now: Date = new Date()): string {
+export function renderPromoBlock(promo: PromoOffer, now: Date = new Date(), timeZone = DEFAULT_TZ): string {
   if (!promo.active || !promo.text) return "";
-  if (promo.endsAt && promo.endsAt < isoDay(now)) return ""; // vencida (inclusive del día)
+  if (promo.endsAt && promo.endsAt < todayInTz(timeZone, now)) return ""; // vencida (inclusive del día)
   const vigencia = promo.endsAt ? ` Vigente hasta el ${promo.endsAt}.` : "";
   return (
     "OFERTA VIGENTE (es la ÚNICA promoción activa; menciónala cuando venga al caso, " +

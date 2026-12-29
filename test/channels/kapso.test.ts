@@ -1,19 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mocks de DB/settings para probar la lógica de coexistencia sin tocar D1.
-const { setPausedUntil, getOrCreate, resolveTakeoverMs } = vi.hoisted(() => ({
-  setPausedUntil: vi.fn(async () => {}),
-  getOrCreate: vi.fn(async () => ({ id: "kapso:5215512345678" })),
-  resolveTakeoverMs: vi.fn(async () => 3_600_000),
-}));
-vi.mock("../../src/db/client", () => ({ Db: class {} }));
-vi.mock("../../src/db/conversations", () => ({
-  ConversationsRepo: class {
-    getOrCreate = getOrCreate;
-    setPausedUntil = setPausedUntil;
-  },
-}));
-vi.mock("../../src/db/settings", () => ({ resolveTakeoverMs }));
+
+const { ownerRepliedFromApp } = vi.hoisted(() => ({ ownerRepliedFromApp: vi.fn(async () => true) }));
+vi.mock("../../src/channels/coexistencia", () => ({ ownerRepliedFromApp }));
 
 import {
   parseKapsoEvents,
@@ -154,26 +143,24 @@ describe("verifyKapsoSignature", () => {
 
 describe("kapsoOwnerTakeover (coexistencia)", () => {
   beforeEach(() => {
-    setPausedUntil.mockClear();
-    getOrCreate.mockClear();
+    ownerRepliedFromApp.mockClear();
   });
 
   it("el dueño respondió desde su app (business_app) → pausa el chat", async () => {
     const paused = await kapsoOwnerTakeover(sent("business_app") as any, env);
     expect(paused).toBe(true);
-    expect(getOrCreate).toHaveBeenCalledWith("kapso", "5215512345678", "María");
-    expect(setPausedUntil).toHaveBeenCalledWith("kapso:5215512345678", expect.any(Number));
+    expect(ownerRepliedFromApp).toHaveBeenCalledWith(env, expect.objectContaining({ channel: "kapso", phone: "5215512345678", name: "María" }));
   });
 
   it("eco del propio bot (cloud_api) → NO pausa", async () => {
     const paused = await kapsoOwnerTakeover(sent("cloud_api") as any, env);
     expect(paused).toBe(false);
-    expect(setPausedUntil).not.toHaveBeenCalled();
+    expect(ownerRepliedFromApp).not.toHaveBeenCalled();
   });
 
   it("backfill de import (history_sync) → NO pausa", async () => {
     const paused = await kapsoOwnerTakeover(sent("history_sync") as any, env);
     expect(paused).toBe(false);
-    expect(setPausedUntil).not.toHaveBeenCalled();
+    expect(ownerRepliedFromApp).not.toHaveBeenCalled();
   });
 });

@@ -1,10 +1,15 @@
 import { describe, it, expect } from "vitest";
+import { vi } from "vitest";
 import { buildTools, type ToolContext } from "../../src/tools/index";
 
-function makeCtx(tier: "free" | "pro", niche?: string): ToolContext {
+// Las herramientas propias de Viventa (member/tools.local.ts) no cuentan en las listas base de Forja.
+vi.mock("../../member/tools.local", () => ({ memberTools: () => ({}) }));
+
+function makeCtx(tier: "free" | "pro", niche?: string, calcom = true): ToolContext {
   const env = {
     BOT_TIER: tier,
     BOT_NICHE: niche,
+    ...(calcom ? { CALCOM_API_KEY: "cal_x", CALCOM_EVENT_TYPE_ID: "1" } : {}),
     DB: {} as any,
     AI: {} as any,
     BUSINESS_NAME: "Test",
@@ -26,6 +31,10 @@ describe("buildTools", () => {
       "searchKb",
       "snoozeUser",
     ]);
+  });
+
+  it("sin Cal.com no se registra scheduleAppointment (ticket 394AA0)", () => {
+    expect(buildTools(makeCtx("free", undefined, false)).scheduleAppointment).toBeUndefined();
   });
 
   it("free tier captura leads y agenda citas, pero excluye las Pro-only (catálogo)", () => {
@@ -67,7 +76,7 @@ describe("buildTools", () => {
 
   it("los giros de cita (barberia/salon/dentista/gimnasio/coach) agregan agendarCita", () => {
     for (const id of ["barberia", "salon", "dentista", "gimnasio", "coach"]) {
-      const tools = buildTools(makeCtx("pro", id));
+      const tools = buildTools(makeCtx("pro", id, false));
       expect(tools.agendarCita, `${id} debería tener agendarCita`).toBeDefined();
       expect(tools.registrarPedido).toBeUndefined();
       expect(tools.crearReservacion).toBeUndefined();

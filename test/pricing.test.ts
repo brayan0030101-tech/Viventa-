@@ -43,7 +43,7 @@ describe("pricing", () => {
     for (const id of ["claude-sonnet-5", "claude-sonnet-5-5"] as const) {
       expect(costOfUsage(id, { input: 1_000_000, output: 0, cached: 0 })).toBeCloseTo(2, 6);
       expect(costOfUsage(id, { input: 0, output: 1_000_000, cached: 0 })).toBeCloseTo(10, 6);
-      expect(costOfUsage(id, { input: 1_000_000, output: 0, cached: 1_000_000 })).toBeCloseTo(0.2, 6);
+      expect(costOfUsage(id, { input: 1_000_000, output: 0, cached: 1_000_000 })).toBeCloseTo(id === "claude-sonnet-5" ? 0.2 : 0.1, 6);
     }
   });
 });

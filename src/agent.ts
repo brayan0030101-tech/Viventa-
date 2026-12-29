@@ -4,20 +4,28 @@ import { streamText } from "ai";
 import type { SystemModelMessage } from "ai";
 import type { Env } from "./env";
 import { Db } from "./db/client";
-import { ConversationsRepo } from "./db/conversations";
-import { MessagesRepo } from "./db/messages";
+import { ConversationsRepo, type Conversation } from "./db/conversations";
+import { MessagesRepo, usableHistory } from "./db/messages";
+import { llmFailureReply } from "./failureReply";
+import { isSilentTurn, writeClosingText, type ClosingToolResult } from "./llm/closingText";
 import { isPro } from "./config";
 import { resolveAgentConfig } from "./settings-loader";
 import { SETTING_KEYS, SettingsRepo } from "./db/settings";
-import { isValidTimezone } from "./businessContext";
 import { maskTelegramToken, unmaskTelegramToken } from "./telegramFiles";
 import { buildTools } from "./tools";
-import { buildMultimodalUserMessage } from "./media/vision";
-import { chunkReply } from "./replies/chunker";
+import {
+  AUDIO_EMPTY,
+  AUDIO_NOT_UNDERSTOOD,
+  IMAGE_NO_CAPTION,
+  PHOTO_UNREADABLE_NOTE,
+  imageTurn,
+} from "./media/inbound";
+import { chunkReply, stripMarkdown } from "./replies/chunker";
+import { joinStepTexts } from "./llm/stepText";
 import { pickAdapter } from "./replies/sender";
 import { selectModel } from "./upgrade/modelSelector";
 import type { Tier } from "./upgrade/modelSelector";
-import { dateAnchorBlock } from "./time/dateAnchor";
+import { dateAnchorBlock, ownerTimeZone } from "./time/dateAnchor";
 import { monthIaCostUsd, applyBudgetGuard } from "./budget";
 import { CustomerFactsRepo } from "./db/facts";
 import { createModel } from "./llm/provider";
@@ -120,6 +128,9 @@ interface ProcessedMedia {
 }
 
 export class SupportAgent extends Agent<Env, SupportAgentState> {
+  /** Turnos en fila: el siguiente espera a que termine el anterior. */
+  private turnChain: Promise<void> = Promise.resolve();
+
   initialState: SupportAgentState = {
     conversationId: null,
     channel: "",
@@ -209,40 +220,8 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     // Reportado por conconfianza.
     if ((await convs.isPaused(conv.id)) || (esClienteAntiguo && muteClientesAntiguos)) {
       await this.recordWithoutReplying(db, conv.id, processedText, media.mediaIds);
-      // Ping a la app móvil (Forja Inbox): el cliente escribió mientras un
-      // humano atiende ESTA conversación — justo el momento en que el dueño
-      // quiere enterarse. Throttle 1/conversación cada MESSAGE_PUSH_THROTTLE_MS
-      // (si no, una ráfaga de mensajes manda una notificación por cada uno).
-      // this.ctx.waitUntil (NO await): esta rama corre dentro de ingest(), que
-      // routeToAgent espera para mandar el ack HTTP al canal — un canal lento
-      // o caído en el control plane no debe colgar ese ack hasta 5s. waitUntil
-      // mantiene el isolate vivo lo suficiente para que el fetch best-effort de
-      // dispatchMobilePush termine, sin bloquear la respuesta.
-      // El chat de prueba nunca notifica: quien escribe ES el dueño, y la app
-      // ya está mirando la pantalla de la prueba (ver db/testFilter.ts).
-      const now = Date.now();
-      if (payload.channel !== TEST_CHANNEL && now - this.state.lastMessagePushAt > MESSAGE_PUSH_THROTTLE_MS) {
-        this.setState({ ...this.state, lastMessagePushAt: now });
-        // contact_hint enmascarado (nunca el teléfono/usuario crudo) — mismo
-        // criterio de privacidad que /api/conversations.
-        const cliente = conv.display_name || maskContact(conv.channel_user_id) || "Cliente";
-        // Preview corto, recortado — NUNCA el transcript completo (ver comentario
-        // en mobile-push.ts). Sin texto propio del cliente (una foto suelta, un
-        // PDF), el preview describe el archivo en vez de salir vacío o con
-        // marcadores internos.
-        const preview = (await this.pushPreview(processedText, payload))
-          .replace(/\s+/g, " ")
-          .slice(0, MESSAGE_PUSH_PREVIEW_LEN);
-        const push = renderPush("message", { cliente, preview });
-        this.ctx.waitUntil(
-          dispatchMobilePush(this.env, {
-            type: "message",
-            title: push.title,
-            body: push.body,
-            conversationId: conv.id,
-          }),
-        );
-      }
+      // El cliente escribió mientras un humano atiende: justo cuando quiere enterarse.
+      await this.pushIncoming(conv, payload, processedText);
       return { acknowledged: true };
     }
 
@@ -269,6 +248,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
         // Anti-repetición (solo texto).
         if (payload.text && !payload.audioUrl && !payload.imageUrl && (await isRepeatSpam(db, conv.id, payload.text))) {
           await convs.setPausedUntil(conv.id, Date.now() + SPAM_SNOOZE_MS);
+          await this.recordWithoutReplying(db, conv.id, processedText);
           // Quien repite un mensaje casi nunca es un bot: suele ser alguien con
           // prisa que cree que no le leyeron. Callar sin avisar era indistinguible
           // de un bot roto (reporte de Eduardo Cume) — el tope diario sí se
@@ -301,6 +281,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
         // mensajes mueren en isPaused antes de llegar aquí).
         if (await isOverDailyCap(db, conv.id)) {
           await convs.setPausedUntil(conv.id, Date.now() + DAILY_CAP_SNOOZE_MS);
+          await this.recordWithoutReplying(db, conv.id, processedText);
           await new MessagesRepo(db).append(conv.id, "assistant", DAILY_CAP_MESSAGE);
           const channel = payload.channel as ChannelId;
           await pickAdapter(channel).sendReply(
@@ -341,6 +322,22 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       }
     }
 
+    // Resolve effective config (D1 settings overlaid on env defaults).
+    // We need at least bot_paused (to decide whether to reply) and the buffer.
+    const cfg = await resolveAgentConfig(this.env, []);
+
+    // Bot apagado desde el panel: el mensaje se registra (el dueño lo tiene que
+    // poder leer) y no se responde. No entra al buffer: ya quedó en D1, y al
+    // reanudar se guardaría y contestaría por segunda vez.
+    if (cfg.botPaused) {
+      await this.recordWithoutReplying(db, conv.id, processedText, media.mediaIds);
+      // Con el bot apagado contesta una persona: sin aviso, nadie se entera.
+      await this.pushIncoming(conv, payload, processedText);
+      return { acknowledged: true };
+    }
+
+    if (cfg.pushAllMessages) await this.pushIncoming(conv, payload, processedText);
+
     // Append to buffer (we always persist the client's message)
     const pending = [
       ...this.state.pendingMessages,
@@ -357,26 +354,6 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       pendingMediaIds: [...(this.state.pendingMediaIds ?? []), ...media.mediaIds],
     });
 
-    // Resolve effective config (D1 settings overlaid on env defaults).
-    // We need at least bot_paused (to decide whether to reply) and the buffer.
-    const cfg = await resolveAgentConfig(this.env, []);
-
-    // Owner paused the bot via the dashboard → keep the message buffered but
-    // stay silent: do NOT arm the alarm, so alarm() never runs.
-    // Mismo hueco que la pausa por conversación: el mensaje solo vivía en
-    // pendingMessages (estado del DO), que el panel no ve — el dueño no tenía cómo
-    // leer lo que entró con el bot apagado. Se queda en buffer (igual) y ahora
-    // también se registra.
-    if (cfg.botPaused) {
-      await this.recordWithoutReplying(db, conv.id, processedText, media.mediaIds);
-      return { acknowledged: true };
-    }
-
-    // Schedule buffer processing via the agents SDK scheduler.
-    // The SDK overrides alarm() to dispatch named callbacks from its
-    // cf_agents_schedules table, so raw ctx.storage.setAlarm() alone won't
-    // invoke our code. We upsert a fixed 'msg-buffer' row (so rapid messages
-    // debounce to a single fire) and set the raw alarm as the trigger.
     // Keyword del evento → fast lane: procesa casi al instante (el cierre en
     // vivo no puede esperar el buffer completo).
     // Rescate de mensajes varados: una alarma de Cloudflare puede fallar en
@@ -390,14 +367,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     const hasStranded = Date.now() - oldestAt > cfg.bufferMs * 2;
     const isTestChat = payload.channel === TEST_CHANNEL;
     const alarmAt = Date.now() + (isEventKeyword || hasStranded || isTestChat ? 500 : cfg.bufferMs);
-    const alarmAtSec = Math.floor(alarmAt / 1000);
-    this.sql`
-      INSERT OR REPLACE INTO cf_agents_schedules
-        (id, callback, payload, type, time, created_at)
-      VALUES
-        ('msg-buffer', 'processBuffer', '{}', 'delayed', ${alarmAtSec}, unixepoch())
-    `;
-    await this.ctx.storage.setAlarm(alarmAt);
+    await this.programarBuffer(alarmAt);
     // Candado barato contra la alarma perdida: si no quedó armada, reintenta una
     // vez y deja rastro en el log.
     if ((await this.ctx.storage.getAlarm()) === null) {
@@ -457,11 +427,11 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
             await new Promise((r) => setTimeout(r, 1500));
           }
         }
-        processedText = result?.text || "(audio sin transcripción)";
+        processedText = result?.text || AUDIO_EMPTY;
         if (!result?.text) motivoFallo = "la transcripción salió vacía";
       } catch (e) {
         console.error("[ingest] transcription failed:", e);
-        processedText = "(no pude entender el audio)";
+        processedText = AUDIO_NOT_UNDERSTOOD;
         motivoFallo = e instanceof Error ? e.message.slice(0, 120) : "error técnico";
       }
       if (motivoFallo) {
@@ -497,7 +467,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
           "\n(El cliente mandó una imagen, pero tu plan no soporta análisis de imágenes.)";
       } else {
         processedText =
-          (processedText || "(imagen sin caption)") +
+          (processedText || IMAGE_NO_CAPTION) +
           // Enmascara el token: una file URL de Telegram lo lleva dentro, y este
           // marcador se persiste en D1 (y se ve en el panel y en los exports).
           // Ver src/telegramFiles.ts. Reportado por conconfianza.
@@ -537,6 +507,27 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       fileReceived,
       fileHasText: fileReceived && !!(payload.text ?? "").trim(),
     };
+  }
+
+  /**
+   * Aviso «te escribió X» a la app móvil. Máximo uno por conversación cada
+   * MESSAGE_PUSH_THROTTLE_MS. Va en waitUntil: ingest() le debe su respuesta al
+   * canal y un control plane lento no puede colgarla. El chat de prueba nunca
+   * avisa (quien escribe es el dueño). Contacto enmascarado y vista previa corta.
+   */
+  private async pushIncoming(conv: Conversation, payload: AgentIncomingPayload, text: string): Promise<void> {
+    const now = Date.now();
+    if (payload.channel === TEST_CHANNEL || now - this.state.lastMessagePushAt <= MESSAGE_PUSH_THROTTLE_MS) return;
+    this.setState({ ...this.state, lastMessagePushAt: now });
+    const cliente = conv.display_name || maskContact(conv.channel_user_id) || "Cliente";
+    const preview = (await this.pushPreview(text, payload)).replace(/\s+/g, " ").slice(0, MESSAGE_PUSH_PREVIEW_LEN);
+    this.ctx.waitUntil?.(
+      dispatchMobilePush(this.env, {
+        type: "message",
+        ...renderPush("message", { cliente, preview }),
+        conversationId: conv.id,
+      }),
+    );
   }
 
   /** Texto del push: lo que escribió el cliente, o qué archivo mandó. */
@@ -598,6 +589,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     if (!text.trim()) return;
     try {
       const id = await new MessagesRepo(db).append(conversationId, "user", text);
+      await new ConversationsRepo(db).touchLastMessage(conversationId);
       if (mediaIds.length) {
         const { attachMediaToMessage } = await import("./media/boveda");
         await attachMediaToMessage(db, mediaIds, id);
@@ -609,43 +601,27 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
 
   /**
    * Called by the agents SDK scheduler when the msg-buffer task fires.
-   *
-   * Envoltorio de seguridad: el runtime de la librería `agents` (Agent.alarm)
-   * atrapa cualquier excepción de este callback con un solo console.error MUDO
-   * — sin reintento, sin avisar al dueño, sin mandarle nada al cliente (visto
-   * en vivo 2026-09-28: un cliente mandó una foto + pregunta y el bot se quedó
-   * mudo del todo, sin ticket). Como no podemos parchear esa librería, este
-   * método pasa a ser un try/catch que cubre TODO el turno — el trabajo real
-   * vive en processBufferTurn(). Cualquier falla no prevista termina en el
-   * mismo camino ya conocido: silencio hacia el cliente + ticket real para
-   * el dueño (notifyOwnerTurnFailed), nunca en un swallow sin rastro.
+   * Vacía el buffer y suelta el turno del LLM fuera de la alarma.
    */
-  /** true mientras un turno de ESTA conversación está generando su respuesta (en memoria: si el DO se reinicia, vuelve a false). */
-  private turnoEnCurso = false;
-
   async processBuffer(): Promise<void> {
-    // Un solo turno a la vez por conversación (31 oct 2026, Luz Adriana): si el cliente escribe 2-3 mensajes seguidos y la alarma dispara mientras el
-    // primer turno aún genera, el segundo turno corría EN PARALELO con el historial viejo, repetía preguntas y contestaba desordenado. Ahora el segundo
-    // espera: se vuelve a armar la alarma unos segundos más tarde y, cuando corre, ya ve la respuesta del primero.
-    if (this.turnoEnCurso) {
-      const at = Date.now() + 3_000;
-      this.sql`
-        INSERT OR REPLACE INTO cf_agents_schedules
-          (id, callback, payload, type, time, created_at)
-        VALUES
-          ('msg-buffer', 'processBuffer', '{}', 'delayed', ${Math.floor(at / 1000)}, unixepoch())
-      `;
-      await this.ctx.storage.setAlarm(at);
+    const buffered = [...this.state.pendingMessages];
+    const bufferedMediaIds = [...(this.state.pendingMediaIds ?? [])];
+    this.setState({ ...this.state, pendingMessages: [], pendingMediaIds: [] });
+    if (buffered.length === 0) return;
+
+    const combined = buffered.map((m) => m.text).join("\n").trim();
+    if (!combined) return;
+
+    // La alarma se corta a los ~30 s: un turno con varias herramientas moría sin respuesta. Con waitUntil el candado se suelta de inmediato;
+    // turnChain forma los turnos en fila (un solo turno a la vez por conversación: sin eso dos ráfagas se contestan cruzadas).
+    // https://github.com/cloudflare/agents/issues/600
+    const work = this.turnChain.then(() => this.runBufferedTurn(combined, bufferedMediaIds));
+    this.turnChain = work;
+    if (typeof this.ctx?.waitUntil === "function") {
+      this.ctx.waitUntil(work);
       return;
     }
-    this.turnoEnCurso = true;
-    try {
-      await this.processBufferTurn();
-    } catch (e) {
-      await this.notifyOwnerTurnFailed("el turno falló de forma inesperada", e);
-    } finally {
-      this.turnoEnCurso = false;
-    }
+    await work;
   }
 
   /**
@@ -655,14 +631,21 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
    * si hay otro reintento o si ya toca avisar a una persona.
    */
   async retryFailedTurn(conv?: { id: string; channel: string; channelUserId: string }): Promise<void> {
+    // Un agente recién creado (p. ej. al fijar AGENT_LOCATION_HINT el nombre del DO cambia) no tiene
+    // estado: sin esto el reintento no encontraba la conversación y no hacía nada.
+    if (conv && !this.state.conversationId) {
+      this.setState({ ...this.state, channel: conv.channel as any, channelUserId: conv.channelUserId, conversationId: conv.id });
+    }
+    const work = this.turnChain.then(() => this.runBufferedTurn("", [], true));
+    this.turnChain = work;
+    await work;
+  }
+
+  /** El turno completo; nunca lanza (rompería la fila de turnos). Cualquier falla imprevista acaba en silencio + aviso al dueño. */
+  async runBufferedTurn(combined: string, mediaIds: string[] = [], retry = false): Promise<void> {
     try {
-      // Un agente recién creado (p. ej. al fijar AGENT_LOCATION_HINT el nombre del DO cambia) no tiene
-      // estado: sin esto el reintento no encontraba la conversación y no hacía nada.
-      if (conv && !this.state.conversationId) {
-        this.setState({ ...this.state, channel: conv.channel as any, channelUserId: conv.channelUserId, conversationId: conv.id });
-      }
-      await this.processBufferTurn(true);
-    } catch (e) {
+      await this.runBufferedTurnInner(combined, mediaIds, retry);
+    } catch (e: unknown) {
       await this.notifyOwnerTurnFailed("el turno falló de forma inesperada", e);
     }
   }
@@ -698,21 +681,61 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     }
   }
 
-  private async processBufferTurn(retry = false): Promise<void> {
+  /**
+   * Aviso INMEDIATO al dueño: un cliente se quedó sin respuesta. El watchdog
+   * solo alerta con 3+ fallos en 30 min; con 1 o 2 nadie se enteraba.
+   */
+  private async notifyUnanswered(convId: string, lastUserText: string): Promise<void> {
+    if (this.state.channel === TEST_CHANNEL) return;
+    try {
+      const { notifyOwner } = await import("./tools/handoffHuman");
+      const { stripMediaMarkers } = await import("./lib/media-markers");
+      const lastUser = stripMediaMarkers(lastUserText).replace(/\s+/g, " ").trim();
+      await notifyOwner(this.env, {
+        reason: "el bot no pudo responder",
+        summary:
+          `Cliente ${this.state.channelUserId} (${this.state.channel}) se quedó esperando. ` +
+          `Escribió: "${lastUser.slice(0, 200)}". Contéstale tú desde el panel.`,
+        ticketId: `fallo-${convId}`,
+      });
+    } catch (e) {
+      console.error("[SupportAgent] aviso de fallo al dueño falló:", e);
+    }
+  }
+
+  /**
+   * Programa el procesamiento del buffer y retira los que ya estaban pendientes,
+   * para que varios mensajes seguidos se contesten juntos. Se listan ANTES de
+   * crear el nuevo: si dos mensajes entran a la vez, ninguno borra el del otro.
+   * Siempre por la API pública del SDK: sus tablas internas cambian entre versiones.
+   */
+  private async programarBuffer(alarmAt: number): Promise<void> {
+    const previos = await this.listSchedules();
+    await this.schedule(new Date(alarmAt), "processBuffer");
+    for (const p of previos) {
+      if (p.callback === "processBuffer") await this.cancelSchedule(p.id);
+    }
+  }
+
+  /** Guarda el mensaje del cliente; si D1 tropieza, un segundo intento. */
+  private async guardarDelCliente(msgs: MessagesRepo, convId: string, text: string): Promise<string | null> {
+    for (let intento = 1; ; intento++) {
+      try {
+        return await msgs.append(convId, "user", text);
+      } catch (e) {
+        console.error(`[SupportAgent] no se guardó el mensaje del cliente (intento ${intento}):`, e);
+        if (intento === 2) return null;
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
+  }
+
+  private async runBufferedTurnInner(combined: string, bufferedMediaIds: string[], retry = false): Promise<void> {
     // Despertó por alarm del DO (sin middleware): refresca el tier efectivo para
     // que el Blindaje (Pro) y el gating de la respuesta usen el valor real.
     const { applyTier } = await import("./tier");
     await applyTier(this.env);
     await applyLanguage(this.env);
-
-    // En un reintento no hay mensajes en el buffer: el mensaje del cliente ya está guardado.
-    const buffered = retry ? [] : [...this.state.pendingMessages];
-    const bufferedMediaIds = retry ? [] : [...(this.state.pendingMediaIds ?? [])];
-    if (!retry) this.setState({ ...this.state, pendingMessages: [], pendingMediaIds: [] });
-    if (!retry && buffered.length === 0) return;
-
-    let combined = buffered.map((m) => m.text).join("\n").trim();
-    if (!retry && !combined) return;
 
     const db = new Db(this.env.DB);
     const msgs = new MessagesRepo(db);
@@ -723,6 +746,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       return;
     }
 
+    let guardado = true;
     if (retry) {
       // Reintento: se responde al último mensaje ya guardado, y solo si sigue sin respuesta.
       const last = (await msgs.lastN(convId, 1))[0];
@@ -730,24 +754,32 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       combined = last.content;
     } else {
     // Persist user message
-    const userMsgId = await msgs.append(convId, "user", combined);
+    const userMsgId = await this.guardarDelCliente(msgs, convId, combined);
+    guardado = userMsgId !== null;
     // Liga los archivos de este turno al mensaje recién creado: sin esto el hilo
     // móvil los intercalaría por timestamp (heurística que con una ráfaga de
     // fotos puede pegarlos al mensaje equivocado). Best-effort.
-    if (bufferedMediaIds.length) {
+    if (bufferedMediaIds.length && userMsgId) {
       const { attachMediaToMessage } = await import("./media/boveda");
       await attachMediaToMessage(db, bufferedMediaIds, userMsgId);
     }
-    await convs.touchLastMessage(convId);
+    await convs.touchLastMessage(convId).catch((e) => console.warn("[SupportAgent] touchLastMessage:", e));
     }
 
-    // Load history (last 80) — 20 se quedaba corto en conversaciones largas:
-    // un cliente que vuelve semanas después y menciona algo hablado antes se
-    // encontraba con el bot respondiendo como si no supiera nada (pedido del
-    // dueño 2026-09-28, tras feedback real de Maricela). No sube el costo de
-    // las conversaciones cortas/nuevas — lastN solo trae lo que realmente
-    // existe, nunca rellena de más.
-    const history = await msgs.lastN(convId, 80);
+    // Alguien tomó el control mientras el mensaje esperaba en el buffer: queda
+    // registrado para el humano y el bot no se mete.
+    if (await convs.isPaused(convId).catch(() => false)) return;
+
+    // Historial de 80 (20 se quedaba corto: un cliente que vuelve semanas después hablaba de algo que el bot ya no veía), sin renglones en blanco
+    // Si D1 falla aquí, se contesta sin memoria: es mejor que dejarlo en visto.
+    const leido = await msgs.lastN(convId, 80).catch((e) => {
+      console.error("[SupportAgent] no se pudo leer el historial:", e);
+      return null;
+    });
+    const history = usableHistory(leido ?? []);
+    if (!retry && (!guardado || !leido)) {
+      history.push({ role: "user", content: combined } as (typeof history)[number]);
+    }
     const aiMessages: any[] = history.slice(0, -1).map(mapMessageToAiTurn);
     // Build the LAST user message multimodal-aware: if it carries an
     // [IMAGE_URL: ...] marker AND we're on the Pro tier, attach the image.
@@ -777,7 +809,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
         // El token se enmascaró al guardar; vuelve solo aquí, para bajar el
         // archivo. Nunca sale de esta llamada.
         const imageUrl = unmaskTelegramToken(imgMatch[1], this.env.TELEGRAM_BOT_TOKEN);
-        aiMessages.push(buildMultimodalUserMessage(cleanText, imageUrl));
+        aiMessages.push(await imageTurn(cleanText, imageUrl, this.env));
       } else {
         aiMessages.push({ role: "user", content: cleanText });
       }
@@ -889,16 +921,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     // vez de agendar. El prompt grande de arriba sigue cacheado intacto.
     // La timezone que el dueño eligió en "Disponibilidad" (setting business_hours)
     // manda sobre el env: así el "hoy" del bot cuadra con la zona real del negocio.
-    let tzOverride: string | undefined;
-    try {
-      const raw = await new SettingsRepo(new Db(this.env.DB)).get(SETTING_KEYS.businessHours);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (isValidTimezone(parsed?.timezone)) tzOverride = parsed.timezone;
-      }
-    } catch {
-      /* setting ausente/malformado → cae al env, como siempre */
-    }
+    const tzOverride = await ownerTimeZone(this.env);
     system.push({ role: "system", content: dateAnchorBlock(this.env, undefined, tzOverride) });
 
     // Customer memory (flywheel): facts extracted by the insights analyzer are
@@ -1005,6 +1028,8 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     }
 
     let assistantText = "";
+    // La respuesta de falla no se verifica en el Blindaje: no afirma ningún dato.
+    let llmFailed = false;
     let inputTokens = 0;
     let outputTokens = 0;
     let cachedTokens = 0;
@@ -1016,12 +1041,14 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     // de una tool (catálogo, inventario, una tool custom del miembro) NO es
     // inventado — antes se bloqueaban listados válidos por no verlas.
     let turnToolResults: { tool: string; output: string }[] = [];
+    let toolResults: ClosingToolResult[] = [];
     let usedModelId = modelId;
     // ¿Se reservó una videollamada de verdad en este turno? Esa confirmación sale de la
     // salida de la herramienta (día, hora, enlace): el Blindaje no la puede frenar (ya
     // la silenció una vez por «te llegó la invitación a tu correo» y el cliente se quedó
     // sin confirmación).
     let reservaEnTurno = false;
+    let usedModel: any = model;
 
     // Corre el loop del LLM con un modelo dado; deja los resultados en las vars.
     const attempt = async (m: any, mId: string = modelId) => {
@@ -1051,7 +1078,9 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
         text += chunk;
       }
       if (streamErr && !text.trim()) throw streamErr;
+      const steps = await result.steps;
       assistantText = text;
+      usedModel = m;
       const usage = await result.usage;
       inputTokens = usage?.inputTokens ?? 0;
       outputTokens = usage?.outputTokens ?? 0;
@@ -1066,7 +1095,6 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
         | { anthropic?: { cacheCreationInputTokens?: number } }
         | undefined;
       cacheCreationTokens = provMeta?.anthropic?.cacheCreationInputTokens ?? 0;
-      const steps = await result.steps;
       // Con herramientas el modelo puede escribir una frase ANTES de llamarlas y
       // repetirla DESPUÉS (visto con Sonnet 5.5: "¿Me confirmas tu nombre?" dos
       // veces pegado). textStream concatena todos los pasos; si más de un paso
@@ -1100,17 +1128,20 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       // Salidas de las tools (excepto searchKb, ya cubierto por turnKbPassages):
       // fuente de verdad para el Blindaje. Cada salida se acota para no inflar el
       // prompt del verificador.
-      turnToolResults = steps
+      toolResults = steps
         .flatMap((s: any) => s.toolResults ?? [])
-        .filter((tr: any) => tr?.toolName && tr.toolName !== "searchKb")
+        .filter((tr: any) => tr?.toolName)
         .map((tr: any) => ({
           tool: String(tr.toolName),
-          output: (typeof tr.output === "string" ? tr.output : JSON.stringify(tr.output ?? tr.result ?? "")).slice(0, 4000),
+          output: typeof tr.output === "string" ? tr.output : JSON.stringify(tr.output ?? tr.result ?? ""),
         }));
+      turnToolResults = toolResults.filter((tr) => tr.tool !== "searchKb");
     };
 
     try {
       await attempt(model);
+      // Sin texto y sin herramientas puede ser un corte del proveedor: un segundo intento. Si vuelve vacío es silencio a propósito (regla de Maricela).
+      if (!assistantText.trim() && toolCallsMade.length === 0) await attempt(model);
     } catch (e: any) {
       // FAILOVER con backoff: en ráfagas (historias) el primario suele dar un
       // rate-limit TRANSITORIO — esperar con jitter y reintentar resuelve la
@@ -1209,17 +1240,20 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
         if (imgPart) {
           try {
             const { describeImage } = await import("./media/vision");
-            const desc = await describeImage(this.env, String(imgPart.image));
-            if (desc) {
-              const textPart = ultimo.content.find((p: any) => p?.type === "text");
-              aiMessages[aiMessages.length - 1] = {
-                role: "user",
-                content: `${textPart?.text ?? ""}\n[El cliente mandó una FOTO. Descripción de la imagen: ${desc}]`.trim(),
-              };
-              await attempt(model);
-              ok = true;
-              console.warn("[vision] turno con foto rescatado con la descripción de Workers AI (modelo sin visión)");
-            }
+            const desc = await describeImage(this.env, imgPart.image).catch(() => null);
+            const textPart = ultimo.content.find((p: any) => p?.type === "text");
+            // Sin descripción el turno sigue igual: casi siempre escribieron algo
+            // junto a la foto, y con eso el bot puede preguntar qué se ve.
+            const nota = desc
+              ? `[El cliente mandó una FOTO. Descripción de la imagen: ${desc}]`
+              : PHOTO_UNREADABLE_NOTE;
+            aiMessages[aiMessages.length - 1] = {
+              role: "user",
+              content: `${textPart?.text ?? ""}\n${nota}`.trim(),
+            };
+            await attempt(model);
+            ok = true;
+            console.warn(`[vision] turno con foto rescatado ${desc ? "con descripción de Workers AI" : "en modo solo-texto"}`);
           } catch (eImg: any) {
             console.error("[vision] describe+reintento falló:", eImg);
           }
@@ -1248,6 +1282,31 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       }
     }
 
+    // Usó tools pero no le escribió nada al cliente: se pide la frase de cierre.
+    // Si la tool era justo para callarse (pauseBot, snoozeUser), se respeta.
+    const toolNamesUsed = toolCallsMade.map((t) => t.toolName);
+    if (!assistantText.trim() && toolNamesUsed.length > 0 && !isSilentTurn(toolNamesUsed)) {
+      try {
+        const closing = await writeClosingText({
+          model: usedModel,
+          system,
+          messages: aiMessages,
+          toolNames: toolNamesUsed,
+          toolResults,
+        });
+        assistantText = closing.text;
+        inputTokens += closing.usage?.inputTokens ?? 0;
+        outputTokens += closing.usage?.outputTokens ?? 0;
+        cachedTokens += closing.usage?.inputTokenDetails?.cacheReadTokens ?? 0;
+      } catch (e) {
+        console.error("[SupportAgent] frase de cierre falló:", e);
+      }
+      if (!assistantText.trim()) {
+        // Sin texto de cierre: silencio (nunca un mensaje de fallo al cliente) y aviso a una persona.
+        await this.notifyUnanswered(convId, combined);
+      }
+    }
+
     if (retry) {
       const { limpiarFalloIA } = await import("./followup/reintentosIA");
       await limpiarFalloIA(db, convId).catch(() => {});
@@ -1259,7 +1318,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     // Sin respaldo → sale un "déjame confirmarlo" y se avisa al dueño (ticket,
     // misma maquinaria del handoff). FAIL-OPEN: cualquier error/timeout del
     // verificador manda la respuesta original intacta — jamás bloquea un envío.
-    if (assistantText && cfg.blindajeEnabled && !reservaEnTurno) {
+    if (assistantText.trim() && cfg.blindajeEnabled && !reservaEnTurno) {
       try {
         const { guardReply } = await import("./blindaje/verify");
         const guard = await guardReply(this.env, {
@@ -1283,13 +1342,12 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
             .slice(-6)
             .map((m) => m.content),
           mode: cfg.blindajeMode,
+          waitingReply: cfg.blindajeReply,
           conversationId: convId,
           channel: this.state.channel,
           llm: cfg.llm,
         });
-        if (guard.action === "replaced") {
-          assistantText = guard.finalText;
-        } else if (guard.action === "replaced-silent") {
+        if (guard.action === "replaced-silent") {
           // Pedido del dueño (2026-09-29): no repetir el mismo "déjame
           // confirmarlo" dos veces en la misma charla — mejor silencio total
           // que sonar a bot roto. El costo YA se gastó (el streamText de este
@@ -1303,6 +1361,8 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
           });
           return;
         }
+        // Sin condición: el verificador también puede corregir solo una parte.
+        assistantText = guard.finalText;
       } catch (e) {
         console.warn("[blindaje] guard falló — fail-open, va la respuesta original:", e);
       }
@@ -1325,13 +1385,15 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
     }
 
     // Persist assistant message (with usage + model_used + tool calls)
-    const assistantMsgId = await msgs.append(convId, "assistant", assistantText, {
+    const replyText = stripMarkdown(assistantText).trim();
+    // Si no se puede guardar, la respuesta sale igual: ya está pagada y el cliente espera.
+    const assistantMsgId = await msgs.append(convId, "assistant", replyText, {
       modelUsed: usedModelId,
       inputTokens,
       outputTokens,
       cachedInputTokens: cachedTokens,
       toolCalls: toolCallsMade.length > 0 ? toolCallsMade : undefined,
-    });
+    }).catch((e) => console.error("[SupportAgent] no se guardó la respuesta:", e));
 
     // Libreta de gastos: anota la conversación con su costo fino (caché-creation
     // a 1.25×). Aditivo — el guard sigue leyendo `messages`; esto es para el
@@ -1359,11 +1421,14 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       lastSearchKbScore: turnUsedKb ? lastKbTopScore : 1,
     });
 
+    // Nada que decir: mandar un mensaje vacío da error en todos los canales.
+    if (!replyText) return;
+
     // Chunk + send via the channel adapter. SIEMPRE por sendChunkedReply: ahí
     // viven los marcadores ([[botones: …]] y [[media: …]]) — un sendReply
     // directo aquí los dejaba pasar CRUDOS al cliente (bug real, visto en el
     // demo de IG con la Galería).
-    const chunks = chunkReply(assistantText, cfg.maxChunks);
+    const chunks = chunkReply(replyText, cfg.maxChunks);
     const channel = this.state.channel as ChannelId;
     const adapter = pickAdapter(channel);
     const { sendChunkedReply } = await import("./replies/sender");
@@ -1383,7 +1448,7 @@ export class SupportAgent extends Agent<Env, SupportAgentState> {
       }
     }
     if (envioError) {
-      await db.run("DELETE FROM messages WHERE id = ?", [assistantMsgId]).catch(() => undefined);
+      await db.run("DELETE FROM messages WHERE id = ?", [assistantMsgId ?? ""]).catch(() => undefined);
       throw envioError;
     }
 

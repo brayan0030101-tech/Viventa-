@@ -23,6 +23,7 @@ describe("control-levels data", () => {
         SETTING_KEYS.modelOverride,
         SETTING_KEYS.botPaused,
         SETTING_KEYS.takeoverMinutes,
+        SETTING_KEYS.pushMessages,
       ].sort(),
     );
   });

@@ -15,6 +15,7 @@ import { agendarCitaTool, verDisponibilidadTool, cancelarCitaTool } from "./serv
 import { registrarPedidoTool } from "./comercio";
 import { registrarProspectoTool } from "./crm";
 import { reservarHospedajeTool, cotizarEventoTool } from "./hoteleria";
+import { demoEnabled } from "../demo";
 import { calcomConfigured } from "../integrations/calcom";
 import {
   hasMasterclassMode,
@@ -48,10 +49,18 @@ export function buildTools(ctx: ToolContext) {
     handoffHuman: handoffHumanTool(ctx.env, ctx.getConversationId),
     pauseBot: pauseBotTool(ctx.env, ctx.getConversationId),
     snoozeUser: snoozeUserTool(ctx.env, ctx.getConversationId),
-    pauseSuspectedBot: pauseSuspectedBotTool(ctx.env, ctx.getConversationId),
     captureLead: captureLeadTool(ctx.env, ctx.getConversationId),
-    scheduleAppointment: scheduleAppointmentTool(ctx.env, ctx.getConversationId),
   };
+  // En la demo un prospecto manda justo lo que esto confunde con un bot (varias
+  // preguntas cortas seguidas) y el chat se quedaba mudo 24 h.
+  if (!demoEnabled(ctx.env)) {
+    tools.pauseSuspectedBot = pauseSuspectedBotTool(ctx.env, ctx.getConversationId);
+  }
+  // Solo con Cal.com conectado: su esquema pide correo y, sin agenda, el bot se
+  // lo pedía al cliente para nada.
+  if (calcomConfigured(ctx.env)) {
+    tools.scheduleAppointment = scheduleAppointmentTool(ctx.env, ctx.getConversationId);
+  }
 
   // Soporte Forja (solo la instancia de Horizontes: requiere URL + token).
   if (ctx.env.FORJA_SUPPORT_URL && ctx.env.FORJA_SUPPORT_TOKEN) {

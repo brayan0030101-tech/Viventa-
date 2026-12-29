@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { dateAnchorBlock, botTimezone } from "../../src/time/dateAnchor";
 import type { Env } from "../../src/env";
+
+// Las pruebas de Forja asumen un negocio sin zona propia; la de Viventa (member/config) no debe cambiar los valores por defecto.
+vi.mock("../../member/config.local", () => ({ memberConfig: {} }));
 
 const env = (over: Partial<Env> = {}): Env => ({ BOT_LANGUAGE: "es-MX", ...over }) as Env;
 
@@ -35,4 +38,10 @@ describe("botTimezone", () => {
       botTimezone(env({ BOT_TIMEZONE: "Europe/Madrid", CALCOM_TIMEZONE: "America/Bogota" })),
     ).toBe("Europe/Madrid");
   });
+});
+
+it("trae la hora local y los próximos días con su nombre (tickets 394AA0, A08DC9)", () => {
+  const block = dateAnchorBlock(env(), new Date("2026-08-06T15:05:00Z"));
+  expect(block).toContain("La hora actual es 09:05");
+  expect(block).toContain("martes 2026-08-11");
 });

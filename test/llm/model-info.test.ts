@@ -55,7 +55,7 @@ describe("describeModel", () => {
     for (const p of m.available_providers) expect(p.ready).toBe(false);
     const xai = m.available_providers.find((p) => p.id === "xai")!;
     expect(xai.label).toBe("Grok (xAI)");
-    expect(xai.cost_per_mtok).toEqual({ in: 3, out: 15 }); // grok-4 (smart)
+    expect(xai.cost_per_mtok).toEqual({ in: 2, out: 6 }); // grok-4.5 (smart)
   });
 
   it("con ANTHROPIC_API_KEY: anthropic queda ready", () => {
@@ -78,7 +78,7 @@ describe("describeModel", () => {
     const m = describeModel(envWith(), all, 0);
     expect(m.source).toBe("byo");
     expect(m.provider).toBe("xai");
-    expect(m.model_id).toBe("grok-4");
+    expect(m.model_id).toBe("grok-4.5");
     expect(m.provider_label).toBe("Grok (xAI)");
     expect(m.available_providers.find((p) => p.id === "xai")!.ready).toBe(true);
   });

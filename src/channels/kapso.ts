@@ -22,9 +22,7 @@
 import type { ChannelAdapter, IncomingMessage, OutgoingReply, SendOptions } from "./shared";
 import { reportSendFailure } from "./shared";
 import type { Env } from "../env";
-import { Db } from "../db/client";
-import { ConversationsRepo } from "../db/conversations";
-import { resolveTakeoverMs } from "../db/settings";
+import { ownerRepliedFromApp } from "./coexistencia";
 
 const KAPSO_BASE = "https://api.kapso.ai";
 const GRAPH_VERSION = "v24.0"; // versión Graph que Kapso proxya (META_GRAPH_VERSION default)
@@ -194,11 +192,13 @@ export async function kapsoOwnerTakeover(body: KapsoWebhookBody, env: Env): Prom
   if (k.origin !== "business_app") return false; // eco del bot / sync → ignora
   const phone = normPhone(body.conversation?.phone_number);
   if (!phone) return false;
-  const convs = new ConversationsRepo(new Db(env.DB));
-  const conv = await convs.getOrCreate("kapso", phone, body.conversation?.kapso?.contact_name);
-  await convs.setPausedUntil(conv.id, Date.now() + (await resolveTakeoverMs(env)));
-  console.log("kapso coexistence: owner replied from app → paused", JSON.stringify({ phone }));
-  return true;
+  return ownerRepliedFromApp(env, {
+    channel: "kapso",
+    phone,
+    name: body.conversation?.kapso?.contact_name,
+    text: body.message?.text?.body || k.message_type_data?.caption || k.content,
+    messageId: body.message?.id,
+  });
 }
 
 export const kapsoAdapter: ChannelAdapter = {

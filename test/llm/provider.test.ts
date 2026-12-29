@@ -37,8 +37,8 @@ describe("modelIdFor", () => {
     expect(modelIdFor(env(), "anthropic", "smart")).toBe("claude-sonnet-5");
   });
   it("openai tier defaults", () => {
-    expect(modelIdFor(env(), "openai", "fast")).toBe("gpt-4o-mini");
-    expect(modelIdFor(env(), "openai", "smart")).toBe("gpt-4o");
+    expect(modelIdFor(env(), "openai", "fast")).toBe("gpt-6-luna");
+    expect(modelIdFor(env(), "openai", "smart")).toBe("gpt-6-luna");
   });
   it("env overrides win", () => {
     expect(modelIdFor(env({ OPENAI_MODEL_SMART: "gpt-5" }), "openai", "smart")).toBe("gpt-5");
@@ -57,7 +57,7 @@ describe("createModel", () => {
     const r = createModel(env({ LLM_PROVIDER: "openai", OPENAI_API_KEY: "sk-oa" }), "smart");
     expect(r.provider).toBe("openai");
     expect(r.supportsPromptCache).toBe(false);
-    expect(r.modelId).toBe("gpt-4o");
+    expect(r.modelId).toBe("gpt-6-luna");
   });
 
   // Provider "Automático" + BYO key → dedúcelo del prefijo de la key, para que
@@ -70,7 +70,7 @@ describe("createModel", () => {
     it("sk- (OpenAI) → openai aunque haya key de anthropic en el env", () => {
       const r = createModel(env(), "fast", { apiKey: "sk-proj-xyz789" });
       expect(r.provider).toBe("openai");
-      expect(r.modelId).toBe("gpt-4o-mini");
+      expect(r.modelId).toBe("gpt-6-luna");
     });
     it("proveedor explícito gana sobre el prefijo de la key", () => {
       const r = createModel(env(), "fast", { provider: "anthropic", apiKey: "sk-proj-xyz" });

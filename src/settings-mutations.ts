@@ -84,6 +84,8 @@ export const SETTING_VALIDATORS: Record<string, (v: string) => boolean> = {
   [SETTING_KEYS.salesHunter]: bool01,
   [SETTING_KEYS.blindajeEnabled]: (v) => v === "on" || v === "off",
   [SETTING_KEYS.blindajeMode]: (v) => v === "full" || v === "negaciones" || v === "off",
+  [SETTING_KEYS.pushMessages]: (v) => v === "" || v === "paused" || v === "all",
+  [SETTING_KEYS.blindajeReply]: shortText(400),
   [SETTING_KEYS.surveyMode]: (v) => v === "numerico" || v === "abierto" || v === "ambos",
   [SETTING_KEYS.botLanguage]: langOk,
   [SETTING_KEYS.panelLanguage]: langOk,

@@ -5,12 +5,13 @@
  * (precios, horarios, promociones, políticas), un modelo rápido la contrasta
  * contra las fuentes de verdad del turno: los pasajes que searchKb recuperó
  * de la base de conocimiento + el contexto del negocio. Si la afirmación no
- * tiene respaldo, la respuesta se reemplaza por un "déjame confirmarlo con el
- * equipo" en el idioma del bot y se abre un ticket con aviso al dueño (misma
- * maquinaria que handoffHuman) para que él conteste con el dato real.
+ * tiene respaldo se quita SOLO esa frase (o toda la respuesta, si lo demás no se
+ * sostiene), se dice "déjame confirmarlo con el equipo" y se abre un ticket con
+ * aviso al dueño (misma maquinaria que handoffHuman).
  *
- * Regla de oro: FAIL-OPEN. Cualquier error/timeout del verificador manda la
- * respuesta original intacta — este módulo JAMÁS bloquea un envío. Solo corre
+ * Regla de oro: FAIL-OPEN. Si el verificador falla o tarda, sale la respuesta
+ * original. Única excepción: un PRECIO que no existe en ninguna fuente, que se
+ * revisa sin modelo (ver correccion.ts). Solo corre
  * en el tier Pro y solo cuando la respuesta huele a dato (dígitos, moneda,
  * porcentajes) o hubo búsqueda en KB este turno.
  */
@@ -22,6 +23,9 @@ import type { SearchKbResult } from "../tools/searchKb";
 import { Db } from "../db/client";
 import { SettingsRepo, SETTING_KEYS } from "../db/settings";
 import { createHandoffTicket } from "../tools/handoffHuman";
+import { catalog } from "../../member/config.local";
+import { searchCatalog } from "../tools/catalogSearch";
+import { detectLang, removeClaim, unbackedPrice } from "./correccion";
 
 /**
  * Cuánto del system prompt ve el verificador. Era 24.000: las instrucciones de Viventa llegaron a 45.000 y las reglas del final
@@ -31,7 +35,16 @@ import { createHandoffTicket } from "../tools/handoffHuman";
 export const MAX_SYSTEM_PROMPT_CHARS = 80_000;
 
 /** Tope duro del verificador: si el modelo no contesta a tiempo, fail-open. */
-export const VERIFY_TIMEOUT_MS = 4000;
+export const VERIFY_TIMEOUT_MS = 8000;
+
+// Topes de cada fuente. Son holgados a propósito: un dato que se corta aquí se
+// marca como inventado aunque la herramienta o el dueño lo hayan dicho.
+const MAX_PROMPT = 60_000;
+const MAX_CUSTOM = 30_000;
+const MAX_TOOL = 12_000;
+const MAX_PASSAGE = 4_000;
+const CATALOG_ALL = 80;
+const CATALOG_MATCHES = 30;
 
 export interface VerifyVerdict {
   supported: boolean;
@@ -111,11 +124,58 @@ export function safeConfirmReply(lang: string | undefined, channel?: string): st
   // En web pedimos contacto (visitante anónimo); en los demás canales el canal
   // mismo ES el contacto, así que basta el "ya te digo".
   const table = channel === "web" ? SAFE_REPLY_WEB_BY_LANG : SAFE_REPLY_BY_LANG;
+  return table[langKey(lang)];
+}
+
+// Si la frase ya se dijo hace poco, repetirla idéntica suena a máquina.
+const SAFE_REPLY_AGAIN: Record<string, string> = {
+  "es-419": "Eso también lo estoy confirmando con el equipo. En cuanto me respondan te lo digo por aquí.",
+  "es-ES": "Eso también lo estoy confirmando con el equipo. En cuanto me respondan te lo digo por aquí.",
+  en: "I'm checking that one with the team too. I'll tell you here as soon as they reply.",
+  "pt-BR": "Também estou confirmando isso com a equipe. Assim que responderem, te aviso por aqui.",
+};
+
+function langKey(lang: string | undefined): string {
   const v = (lang ?? "").trim().toLowerCase();
-  if (v === "es-es" || v === "es_es") return table["es-ES"];
-  if (v.startsWith("pt")) return table["pt-BR"];
-  if (v.startsWith("en")) return table.en;
-  return table["es-419"];
+  if (v === "es-es" || v === "es_es") return "es-ES";
+  if (v.startsWith("pt")) return "pt-BR";
+  if (v.startsWith("en")) return "en";
+  return "es-419";
+}
+
+/**
+ * Frase de espera: la del dueño si la configuró; si no, la del idioma en el que
+ * el bot estaba contestando (en modo "espejo" no siempre es BOT_LANGUAGE).
+ */
+export function waitingPhrase(o: {
+  replyText: string;
+  botLanguage?: string;
+  channel?: string;
+  custom?: string;
+  recent?: string[];
+}): string {
+  if (o.custom?.trim()) return o.custom.trim();
+  const base = langKey(o.botLanguage);
+  const said = detectLang(o.replyText);
+  const lang = said && !base.startsWith(said) ? said : base;
+  const phrase = safeConfirmReply(lang, o.channel);
+  const repeated = (o.recent ?? []).some((m) => m.includes(phrase) || m.includes(safeConfirmReply(lang)));
+  return repeated ? SAFE_REPLY_AGAIN[langKey(lang)] : phrase;
+}
+
+/** El catálogo también es fuente: completo si es chico, si no lo que se menciona. */
+function catalogSource(replyText: string): string {
+  if (!catalog?.length) return "";
+  const items = catalog.length <= CATALOG_ALL ? catalog : searchCatalog(catalog, replyText, CATALOG_MATCHES).matches;
+  return items
+    .map((p) => `- ${p.name}: $${p.price}${p.description ? ` — ${p.description.slice(0, 300)}` : ""}`)
+    .join("\n");
+}
+
+function ownerInstructions(systemPrompt: string | undefined): string {
+  return [...(systemPrompt ?? "").matchAll(/<custom_instructions>([\s\S]*?)<\/custom_instructions>/g)]
+    .map((m) => m[1].trim())
+    .join("\n");
 }
 
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -190,14 +250,14 @@ export async function verifyReply(
   const passagesBlock =
     kbPassages.length > 0
       ? kbPassages
-          .map((p, i) => `[${i + 1}] ${p.title ? `${p.title} — ` : ""}${p.content.slice(0, 1500)}`)
+          .map((p, i) => `[${i + 1}] ${p.title ? `${p.title} — ` : ""}${p.content.slice(0, MAX_PASSAGE)}`)
           .join("\n")
       : "(no se consultó la base de conocimiento este turno)";
 
   const toolResultsBlock =
     (opts.toolResults?.length ?? 0) > 0
       ? opts
-          .toolResults!.map((t, i) => `[T${i + 1}] tool ${t.tool}: ${t.output.slice(0, 1500)}`)
+          .toolResults!.map((t, i) => `[T${i + 1}] tool ${t.tool}: ${t.output.slice(0, MAX_TOOL)}`)
           .join("\n")
       : "(no se llamaron otras herramientas este turno)";
 
@@ -223,6 +283,10 @@ Tu ÚNICO trabajo: decidir si lo que la respuesta del bot dice sobre el negocio 
 (b) NEGACIONES de existencia: decir que el negocio NO vende / NO ofrece / NO maneja / NO tiene un producto o servicio.
 ${scopeRule}
 Reglas:
+- Juzgas si los DATOS son ciertos, NO el estilo. Que la respuesta rompa una regla de tono, formato, largo o de "nunca digas…" de las instrucciones NO es motivo para supported=false.
+- ADMITIR QUE NO SE SABE es siempre supported=true: "no tengo ese dato", "eso lo confirma el equipo", "déjame verificarlo". No lo confundas con negar que el negocio ofrezca algo.
+- Lo que escribió el dueño y el catálogo son fuente OFICIAL: un precio, promoción, regalo, zona o política que aparezca ahí está respaldado aunque la KB no lo mencione.
+- Los atributos cuentan por elemento: si la respuesta le atribuye a un producto algo que las fuentes dicen de OTRO, supported=false.
 - Solo cuentan afirmaciones sobre el negocio. Saludos, cortesía, preguntas al cliente o frases sin datos NO son afirmaciones.
 - Un dato positivo está respaldado si las fuentes dicen lo mismo (mismas cifras, mismos horarios). Parafrasear está bien; cambiar números no.
 - Una NEGACIÓN ("no vendemos X", "no manejamos eso") SOLO está respaldada si las fuentes dicen EXPLÍCITAMENTE que el negocio no lo ofrece. Que las fuentes NO mencionen ese producto/servicio NO respalda la negación: la ausencia no prueba que el negocio no lo venda → supported=false. (Ante duda, el bot debería ofrecer confirmarlo, no negar.)
@@ -239,6 +303,12 @@ ${businessContext || "(vacío)"}
 <instrucciones_oficiales_del_bot>
 ${(opts.systemPrompt ?? "").slice(0, MAX_SYSTEM_PROMPT_CHARS) || "(sin instrucciones)"}
 </instrucciones_oficiales_del_bot>
+<lo_que_escribio_el_dueno>
+${ownerInstructions(opts.systemPrompt).slice(-MAX_CUSTOM) || "(nada)"}
+</lo_que_escribio_el_dueno>
+<catalogo>
+${catalogSource(replyText) || "(sin catálogo)"}
+</catalogo>
 <pasajes_kb>
 ${passagesBlock}
 </pasajes_kb>
@@ -262,7 +332,7 @@ ${replyText}
 </respuesta>
 
 Responde SOLO con JSON válido, sin markdown ni explicación:
-{"supported": true|false, "unsupported_claim": "la afirmación exacta sin respaldo (solo si supported=false)"}`,
+{"supported": true|false, "unsupported_claim": "la oración de la respuesta que lleva el dato sin respaldo, copiada TAL CUAL (solo si supported=false)"}`,
     }),
     opts.timeoutMs ?? VERIFY_TIMEOUT_MS,
   );
@@ -300,6 +370,7 @@ export type GuardAction =
   | "skipped-mode-off" // BLINDAJE_MODE=off — el dueño lo apagó por env
   | "skipped-no-claims" // la respuesta no afirma datos (o, en modo permisivo, no niega nada)
   | "sent-original" // verificada y respaldada — sale tal cual
+  | "trimmed" // se quitó solo la frase sin respaldo; el resto sale + "déjame confirmarlo" + ticket
   | "replaced" // sin respaldo — sale el "déjame confirmarlo" + ticket
   | "replaced-silent" // sin respaldo, pero YA se mandó ese mismo "déjame confirmarlo" antes en esta charla — no se repite, no sale nada
   | "fail-open"; // el verificador falló/timeout — sale la original intacta
@@ -320,6 +391,8 @@ export interface GuardOptions {
   /** Rigor efectivo del Blindaje. Viene de settings D1 (blindaje_mode — se
    * cambia sin redeploy); sin valor, manda env BLINDAJE_MODE (wrangler.toml). */
   mode?: BlindajeMode;
+  /** Frase de espera que escribió el dueño (setting blindaje_reply). */
+  waitingReply?: string;
   conversationId: string | null;
   /** Canal de la conversación. En "web" el escalamiento pide contacto (anónimo). */
   channel?: string;
@@ -332,6 +405,25 @@ export interface GuardResult {
   finalText: string;
   action: GuardAction;
   unsupportedClaim?: string;
+}
+
+function allSources(o: GuardOptions): string {
+  return [
+    o.businessContext,
+    o.systemPrompt,
+    catalogSource(o.replyText),
+    ...o.kbPassages.map((p) => `${p.title} ${p.content}`),
+    ...(o.toolResults ?? []).map((t) => t.output),
+    ...(o.mensajesDelNegocio ?? []),
+    // El presupuesto que dio el cliente: repetírselo no es inventar un precio.
+    ...(o.mensajesDelCliente ?? []),
+  ].join("\n");
+}
+
+/** La oración del precio, para poder quitar solo esa. */
+function sentenceWithPrice(text: string, price: number): string {
+  const digits = String(Math.trunc(price));
+  return text.split(/(?<=[.!?])\s+|\n+/).find((s) => s.replace(/[.,\s]/g, "").includes(digits)) ?? text;
 }
 
 /**
@@ -371,8 +463,15 @@ export async function guardReply(env: Env, opts: GuardOptions): Promise<GuardRes
       mensajesDelNegocio: opts.mensajesDelNegocio,
     });
   } catch (e) {
-    console.warn("[blindaje] verificador falló — fail-open, va la respuesta original:", e);
-    return { finalText: original, action: "fail-open" };
+    // Sin veredicto solo se frena lo que se puede comprobar sin modelo: un
+    // precio que no está en ninguna fuente ni sale de una cuenta con ellas.
+    const price = negationsOnly ? undefined : unbackedPrice(original, allSources(opts));
+    if (price === undefined) {
+      console.warn("[blindaje] verificador falló — fail-open, va la respuesta original:", e);
+      return { finalText: original, action: "fail-open" };
+    }
+    console.warn("[blindaje] verificador falló; el precio no está en ninguna fuente:", price);
+    verdict = { supported: false, unsupported_claim: sentenceWithPrice(original, price) };
   }
 
   await bumpCounter(env, SETTING_KEYS.blindajeChecks);
@@ -380,6 +479,14 @@ export async function guardReply(env: Env, opts: GuardOptions): Promise<GuardRes
   if (verdict.supported) return { finalText: original, action: "sent-original" };
 
   const claim = (verdict.unsupported_claim ?? original).slice(0, 200);
+  const waiting = waitingPhrase({
+    replyText: original,
+    botLanguage: env.BOT_LANGUAGE,
+    channel: opts.channel,
+    custom: opts.waitingReply,
+    recent: opts.mensajesDelNegocio?.slice(-4),
+  });
+  const rest = verdict.unsupported_claim ? removeClaim(original, verdict.unsupported_claim) : null;
 
   // Ticket + aviso al dueño con la MISMA maquinaria del handoff (cero
   // duplicación). Best-effort: si el ticket falla, la respuesta segura sale
@@ -397,29 +504,19 @@ export async function guardReply(env: Env, opts: GuardOptions): Promise<GuardRes
 
   await bumpCounter(env, SETTING_KEYS.blindajeBlocked);
 
-  // Pedido del dueño (2026-09-29): "si no tienes la información te quedas
-  // callado, no sigues enviando que vas a revisar" — safeConfirmReply() es un
-  // texto FIJO por idioma/canal, así que si ya salió antes en esta misma
-  // charla (el cliente sigue preguntando cosas sin respaldo, o repite la
-  // pregunta), mandarlo de nuevo es literalmente el mismo mensaje dos veces:
-  // se ve como un bot roto y espanta al cliente. Mejor silencio total esta
-  // vez — el ticket ya avisó al dueño la primera vez, y la conversación queda
-  // como "sin responder" (lo que checkStuckConversations vigila) para que un
-  // humano la retome.
-  const safeReply = safeConfirmReply(env.BOT_LANGUAGE, opts.channel);
-  const yaLoDijo = (opts.mensajesDelNegocio ?? []).some((m) => m.trim() === safeReply.trim());
-  if (yaLoDijo) {
-    console.warn(
-      `[blindaje] "déjame confirmarlo" ya se había mandado en esta charla — silencio en vez de repetirlo. Claim: "${claim.slice(0, 120)}"`,
-    );
+  // Pedido del dueño (2026-09-29): si el «déjame confirmarlo» ya salió en esta charla, no se repite (se ve como un bot roto). El ticket
+  // ya avisó al dueño; la conversación queda «sin responder» (checkStuckConversations la vigila) para que una persona la retome.
+  const yaLoDijo = (opts.mensajesDelNegocio ?? []).some((m) => m.includes(waiting) || m.includes(safeConfirmReply(env.BOT_LANGUAGE, opts.channel)));
+  if (yaLoDijo && !rest) {
+    console.warn(`[blindaje] «déjame confirmarlo» ya se había mandado — silencio. Claim: "${claim.slice(0, 120)}"`);
     return { finalText: "", action: "replaced-silent", unsupportedClaim: claim };
   }
 
-  console.warn(`[blindaje] respuesta reemplazada (dato sin respaldo): "${claim.slice(0, 120)}"`);
+  console.warn(`[blindaje] ${rest ? "frase quitada" : "respuesta reemplazada"} (dato sin respaldo): "${claim.slice(0, 120)}"`);
 
   return {
-    finalText: safeReply,
-    action: "replaced",
+    finalText: rest ? (yaLoDijo ? rest : `${rest}\n\n${waiting}`) : waiting,
+    action: rest ? "trimmed" : "replaced",
     unsupportedClaim: claim,
   };
 }

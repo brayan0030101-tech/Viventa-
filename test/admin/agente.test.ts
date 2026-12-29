@@ -37,6 +37,8 @@ beforeEach(async () => {
     BUSINESS_NAME: "Negocio de Prueba",
     BOT_LANGUAGE: "es",
     BOT_TIER: "pro",
+    CALCOM_API_KEY: "cal_x",
+    CALCOM_EVENT_TYPE_ID: "1",
     BUFFER_SECONDS: "8",
     DASHBOARD_PASSWORD: PASSWORD,
   } as unknown as Env;

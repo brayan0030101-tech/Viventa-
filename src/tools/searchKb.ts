@@ -13,15 +13,13 @@ export interface SearchKbResult {
 export type SearchKbOnResults = (results: SearchKbResult[]) => void;
 
 /** Piso de score: por debajo de esto el match es RUIDO (no relacionado) y se
- *  descarta antes de dárselo al modelo. Distinto del 0.7 "match útil" que el
- *  modelo usa para decidir si escala — este solo corta basura evidente.
- *  Calibrado contra bge-m3 (cosine). */
+ *  descarta antes de dárselo al modelo. Medido con bge-m3 (coseno). */
 const MIN_SCORE = 0.4;
 
 export function searchKbTool(env: Env, onResults?: SearchKbOnResults) {
   return tool({
     description:
-      "Busca en el knowledge base del negocio. Devuelve top-5 chunks con score 0-1. Si top-1 score < 0.7 no hay match útil — escala.",
+      "Busca en la base de conocimiento del negocio. Devuelve hasta 5 pasajes, del más al menos parecido. Un buen match suele traer score entre 0.45 y 0.70: decide por lo que DICE el pasaje, no por el número. Si ninguno responde la pregunta (o no hay resultados), no inventes: dilo o escala.",
     inputSchema: z.object({
       query: z.string().min(2).describe("Pregunta o tema a buscar"),
     }),

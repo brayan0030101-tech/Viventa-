@@ -42,7 +42,7 @@ export async function dispatchMobilePush(env: Env, ev: MobilePushEvent): Promise
   if (!token) return;
   const base = (env.CONTROL_PLANE_URL || DEFAULT_CONTROL_PLANE).replace(/\/+$/, "");
   try {
-    await fetch(`${base}/api/internal/push/dispatch`, {
+    const res = await fetch(`${base}/api/internal/push/dispatch`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -53,7 +53,14 @@ export async function dispatchMobilePush(env: Env, ev: MobilePushEvent): Promise
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-  } catch {
+    // Un aviso rechazado se veía igual que uno entregado. El motivo va al log:
+    // `sent: 0` = ningún teléfono registrado o avisos apagados en la app.
+    const out = (await res.json().catch(() => ({}))) as { error?: string; sent?: number; skipped?: string };
+    if (!res.ok || !out.sent) {
+      console.warn(`[push] ${ev.type}: http_${res.status} enviados=${out.sent ?? 0} ${out.error ?? out.skipped ?? ""}`.trim());
+    }
+  } catch (e) {
+    console.warn(`[push] ${ev.type}: no se pudo contactar el servicio de avisos (${(e as Error)?.name})`);
     // Sin red / control plane caído / push no configurado: el evento vive
     // igual en el panel del bot — la notificación es solo el "ping".
   }

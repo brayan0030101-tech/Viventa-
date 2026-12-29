@@ -1,5 +1,5 @@
 import type { Env } from "../env";
-import { fetchMedia, isErrorPage } from "../lib/media-fetch";
+import { fetchInboundMedia, sniffAudioExt } from "./inbound";
 
 export interface TranscriptionResult {
   text: string;
@@ -32,15 +32,9 @@ export async function transcribeAudio(
     buffer = previo.buffer;
     mime = (previo.mime || "audio/ogg").split(";")[0].trim();
   } else {
-    const res = await fetchMedia(audioUrl);
-    if (!res.ok) throw new Error(`audio fetch failed: ${res.status}`);
-    if (isErrorPage(res)) {
-      throw new Error(
-        `audio fetch devolvió una página (${res.headers.get("content-type")}) en vez del audio — enlace vencido o bloqueado`,
-      );
-    }
-    buffer = await res.arrayBuffer();
-    mime = (res.headers.get("content-type") ?? "audio/ogg").split(";")[0].trim();
+    const bajado = await fetchInboundMedia(audioUrl, env);
+    buffer = bajado.bytes.buffer.slice(bajado.bytes.byteOffset, bajado.bytes.byteOffset + bajado.bytes.byteLength) as ArrayBuffer;
+    mime = bajado.mime;
   }
 
   // Formato del audio. Los audios de Instagram llegan como MP4/AAC
@@ -102,7 +96,7 @@ export async function transcribeAudio(
 
   // 2) OpenAI Whisper — solo si el miembro tiene llave.
   if (env.OPENAI_API_KEY) {
-    const ext = /mp4|m4a|aac/.test(mime) ? "m4a" : /mpeg|mp3/.test(mime) ? "mp3" : "ogg";
+    const ext = sniffAudioExt(new Uint8Array(buffer), mime);
     const form = new FormData();
     form.append("file", new Blob([buffer], { type: mime }), `audio.${ext}`);
     form.append("model", "whisper-1");
@@ -124,7 +118,9 @@ export async function transcribeAudio(
   }
 
   throw new Error(
-    "sin vía de transcripción: ni binding [ai] (Workers AI) ni OPENAI_API_KEY — agrega el bloque [ai] a wrangler.toml y redeploy",
+    env.AI || env.OPENAI_API_KEY
+      ? "ningún servicio pudo transcribir este audio (el motivo de cada uno está arriba en el log)"
+      : "sin vía de transcripción: ni binding [ai] (Workers AI) ni OPENAI_API_KEY — agrega el bloque [ai] a wrangler.toml y redeploy",
   );
 }
 

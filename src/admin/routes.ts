@@ -26,6 +26,7 @@ import { adminAuth, checkBasicCredentials } from "./auth";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { layout, renderUpgrade } from "./views/layout";
 import { isPro, hiddenTabs } from "../config";
+import { ownerTimeZone } from "../time/dateAnchor";
 import { renderOverview } from "./views/overview";
 import { renderStats } from "./views/stats";
 import { renderCosts } from "./views/costs";
@@ -44,10 +45,11 @@ import { analyzeConversations } from "../insights/analyzer";
 import { renderAgentePage, renderAgenteCanvas, renderNodeModal, toggleTool, toastOob, currentGlobalSystemPrompt } from "./views/agente";
 import { renderKbList, renderKbEditor } from "./views/kb";
 import { KbDocsRepo, indexDoc, removeDocVectors, reindexAll, MAX_DOC_CHARS } from "../kb/docs";
+import { VectorizeDimensionError } from "../kb/reindex";
 import { renderMejoras } from "./views/mejoras";
 import { runFlywheel, getLessons, saveLessons } from "../flywheel/detect";
 import { applySuggestion, dismissSuggestion } from "../flywheel/apply";
-import { renderLeads, exportLeadsCsv } from "./views/leads";
+import { renderLeads, exportLeadsCsv, leadsExportFilename } from "./views/leads";
 import { renderTickets } from "./views/tickets";
 import { renderCobros } from "./views/cobros";
 import { renderConfig } from "./views/config";
@@ -60,6 +62,9 @@ import { sendCampaign, createHandoffTemplate, contentApprovalStatus } from "../c
 import { Db } from "../db/client";
 import { LeadsRepo, LEAD_STATUSES, type Lead } from "../db/leads";
 import { TicketsRepo } from "../db/tickets";
+import { linkOutboundWamid } from "../db/deliveries";
+import { windowFor } from "../api-inbox";
+import type { SendResult } from "../channels/shared";
 import { ConversationsRepo } from "../db/conversations";
 import { MessagesRepo } from "../db/messages";
 import { computeWindow } from "../lib/wa-window";
@@ -161,6 +166,7 @@ const PRO_GATE: Array<[string, string]> = [
 // vistas lo leen con traductor(env) sin volver a pegarle a D1.
 adminApp.use("*", async (c, next) => {
   await applyPanelLanguage(c.env);
+  (c.env as { PANEL_TZ?: string }).PANEL_TZ = await ownerTimeZone(c.env);
   return next();
 });
 
@@ -712,8 +718,13 @@ adminApp.post("/kb/:id/delete", async (c) => {
 
 // Global reindex: repo fixtures + every dashboard doc.
 adminApp.post("/kb/reindex", async (c) => {
-  const r = await reindexAll(c.env);
-  return c.redirect(`/admin/kb?reindexed=${r.indexed}`);
+  try {
+    const r = await reindexAll(c.env);
+    return c.redirect(`/admin/kb?reindexed=${r.indexed}`);
+  } catch (e) {
+    if (e instanceof VectorizeDimensionError) return c.text(e.message, 400);
+    throw e;
+  }
 });
 
 // --- Handoff: plantilla HSM del aviso al dueño ---------------------------------
@@ -1148,7 +1159,8 @@ adminApp.post("/config/llm-test", async (c) => {
     const r = await generateText({
       model,
       prompt: "Responde únicamente: ok",
-      maxOutputTokens: 8,
+      // Los modelos nuevos piensan antes de contestar y eso cuenta contra el tope.
+      maxOutputTokens: 512,
     });
     const okText = r.text.trim().slice(0, 20) || "ok";
     return c.redirect(
@@ -1257,7 +1269,7 @@ adminApp.post("/config", async (c) => {
     for (const key of toggleKeys) {
       await repo.set(key, form.get(key) === "1" ? "1" : "0");
     }
-    for (const key of [SETTING_KEYS.reviewUrl, SETTING_KEYS.reengageTemplateSid] as SettingKey[]) {
+    for (const key of [SETTING_KEYS.reviewUrl, SETTING_KEYS.reengageTemplateSid, SETTING_KEYS.blindajeReply] as SettingKey[]) {
       const raw = form.get(key);
       if (raw !== null) await repo.set(key, String(raw).trim());
     }
@@ -1282,7 +1294,7 @@ adminApp.get("/leads/export.csv", async (c) => {
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="leads-${Date.now()}.csv"`,
+      "Content-Disposition": `attachment; filename="${leadsExportFilename(c.env)}"`,
     },
   });
 });
@@ -1351,17 +1363,16 @@ adminApp.post("/conversations/:id/reply", async (c) => {
   const conv = await convs.getById(id);
   if (!conv) return c.html(`<span class="text-red-600">${traductor(c.env)("inbox.conversacionNoEncontrada")}</span>`);
 
-  // YCloud contesta 200 aunque Meta rechace el mensaje después (fuera de las 24 h): sin esta revisión el panel lo guardaba
-  // como enviado y el cliente nunca lo recibía (19 oct 2026). Se revisa ANTES, igual que la app.
-  if (conv.channel === "ycloud") {
-    const ult = await db.first<{ t: number | null }>("SELECT MAX(created_at) AS t FROM messages WHERE conversation_id = ? AND role = 'user'", [id]);
-    if (computeWindow(ult?.t ?? null).state === "closed") {
-      return c.html(`<span class="text-red-600">✗ NO se envió: pasaron más de 24 horas desde que el cliente escribió y WhatsApp no deja mandar texto libre desde aquí. Escríbele desde la app de WhatsApp Business de tu teléfono o usa una plantilla aprobada (menú «Plantillas»).</span>`);
-    }
+  // Pasadas 24 h WhatsApp no entrega texto libre: decirlo antes de mandar.
+  const win = await windowFor(db, conv, Date.now());
+  if (win?.state === "closed") {
+    return c.html(`<span class="text-red-600">✗ ${escapeHtml(traductor(c.env)("inbox.ventanaCerrada"))}</span>`);
   }
+
+  let sent: SendResult | void;
   try {
     const adapter = pickAdapter(conv.channel as ChannelId);
-    await adapter.sendReply(
+    sent = await adapter.sendReply(
       {
         channel: conv.channel as ChannelId,
         channelUserId: conv.channel_user_id,
@@ -1369,7 +1380,7 @@ adminApp.post("/conversations/:id/reply", async (c) => {
         interChunkDelayMs: 0,
       },
       c.env,
-      { strict: true }, // si WhatsApp/YCloud rechaza el envío, que el panel lo diga (antes mostraba «Enviado» aunque no salió)
+      { strict: true },
     );
   } catch (e) {
     // Nothing persisted on failure: the customer never got the message.
@@ -1382,7 +1393,12 @@ adminApp.post("/conversations/:id/reply", async (c) => {
   }
 
   const msgs = new MessagesRepo(db);
-  await msgs.append(id, "owner", text);
+  const messageId = await msgs.append(id, "owner", text);
+  if (conv.channel === "whatsapp" && sent?.providerMessageId) {
+    await linkOutboundWamid(db, { wamid: sent.providerMessageId, messageId, conversationId: id }).catch((e) =>
+      console.error("link wamid:", e instanceof Error ? e.message : e),
+    );
+  }
   await convs.touchLastMessage(id);
   // Oferta de videollamada del equipo: el bot sigue con el agendamiento cuando el cliente responda
   // (no se pausa) y la conversación queda marcada como «ofrecida por el equipo».

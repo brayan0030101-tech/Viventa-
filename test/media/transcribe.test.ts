@@ -149,13 +149,13 @@ describe("transcribeAudio — descarga desde la CDN de Meta (causa de los audios
     await transcribeAudio("https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1", env);
     expect(seen[0].headers["User-Agent"]).toMatch(/Mozilla\/5\.0/);
     expect(seen[0].headers.Accept).toContain("audio/*");
-    expect(seen[0].redirect).toBe("follow");
+    expect(seen[0].redirect).toBe("manual");
   });
 
   it("si la CDN igual devuelve una página (text/html), falla CLARO sin gastar modelos de voz", async () => {
     globalThis.fetch = vi.fn(async () => new Response("<html>Sorry</html>", { headers: { "content-type": 'text/html; charset="utf-8"' } })) as any;
     const run = vi.fn();
-    await expect(transcribeAudio("https://x/a", { AI: { run } } as any)).rejects.toThrow(/devolvió una página/);
+    await expect(transcribeAudio("https://x/a", { AI: { run } } as any)).rejects.toThrow(/no_es_archivo/);
     expect(run).not.toHaveBeenCalled();
   });
 });

@@ -38,6 +38,7 @@ export const SETTING_KEYS = {
   // Skill /galeria sube/administra los assets.
   galeriaEnabled: "galeria_enabled",
   takeoverMinutes: "takeover_minutes", // human-in-the-loop: minutos que el bot se queda callado tras tu intervención (0 = hasta que reanudes). Vacío = 60.
+  pushMessages: "push_messages", // aviso al teléfono: vacío/"paused" = solo cuando atiende una persona | "all" = cada mensaje
   disabledTools: "disabled_tools", // comma-separated tool names turned off from the dashboard
   temperature: "temperature", // LLM sampling temperature 0-1; empty = provider default
   monthlyBudget: "monthly_budget", // USD cap for monthly AI spend; empty = no cap
@@ -54,6 +55,7 @@ export const SETTING_KEYS = {
   blindajeChecks: "blindaje_checks", // respuestas verificadas contra la KB
   blindajeBlocked: "blindaje_blocked", // respuestas reemplazadas por "déjame confirmarlo"
   blindajeEnabled: "blindaje_enabled", // "off" apaga el Blindaje en este bot (default: on si Pro). Sin redeploy.
+  blindajeReply: "blindaje_reply", // frase que sale cuando el Blindaje frena un dato; vacío → la de siempre
   blindajeMode: "blindaje_mode", // "full" | "negaciones" | "off" — rigor del Blindaje sin redeploy (override de env BLINDAJE_MODE)
   // Tier efectivo empujado por el control plane (POST /api/tier al activar
   // Forja+): "pro" | "free". Vacío = manda el BOT_TIER del wrangler.toml.

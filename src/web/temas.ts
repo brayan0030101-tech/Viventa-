@@ -211,7 +211,7 @@ font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 @keyframes p{0%,60%,100%{opacity:.3}30%{opacity:1}}
 .pie{display:flex;gap:8px;padding:10px;background:${t.pieBg};border-top:${t.pieBorde};flex:none}
 textarea{flex:1;resize:none;border:1px solid ${t.entradaBorde};border-radius:10px;padding:9px 11px;
-font:inherit;font-size:14.5px;max-height:110px;outline:none;background:${t.entradaBg};color:${t.entradaTexto}}
+font:inherit;font-size:16px;max-height:110px;outline:none;background:${t.entradaBg};color:${t.entradaTexto}}
 textarea::placeholder{color:${t.puntos}}
 textarea:focus{border-color:var(--fc)}
 .enviar{background:var(--fc);border:0;border-radius:10px;color:#fff;padding:0 15px;cursor:pointer;font-size:17px}

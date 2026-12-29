@@ -40,6 +40,7 @@ export interface Env {
   // (oscuro moderno) o "terra" (cálido editorial). Vacío/ inválido = tema Forja
   // (retro-terminal). Es un PRESET de tokens/forma; no cambia tabs ni rutas. El
   // BRAND_ACCENT/logo del miembro, si existen, ganan sobre el default del preset.
+  LEADS_LABEL?: string; // nombre de la tab Leads en el menú (ej. "Citas"); vacío = el del giro
   BRAND_STYLE?: string; // nimbus | onyx | terra (default: tema Forja)
   // Tabs del dashboard que este bot OCULTA (Modo Agencia: el panel del cliente
   // sin Costos, Config, etc.). CSV de ids del NAV ("costs,config"). Solo ids de
@@ -107,6 +108,8 @@ export interface Env {
   // setWebhook y que Telegram repite en X-Telegram-Bot-Api-Secret-Token. Si esta
   // var existe, el route la exige (403 si no coincide); si no existe (bots
   // registrados antes del secreto), el webhook sigue abierto — deploy-check avisa.
+  MANYCHAT_WEBHOOK_SECRET?: string;  // lo que debe venir en X-Api-Key; sin él no se valida
+  TWILIO_VALIDATE_SIGNATURE?: string;  // "off" = no revisar la firma (solo si un proxy cambia la URL)
   TELEGRAM_WEBHOOK_SECRET?: string;
   // Zernio — proveedor unificado (Instagram/Messenger/WhatsApp/Telegram/X/…).
   // Canal adicional. ZERNIO_API_KEY = Bearer del dashboard; ZERNIO_WEBHOOK_SECRET

@@ -76,6 +76,7 @@ export const telegramAdapter: ChannelAdapter = {
       isOwnerMessage:
         env.OWNER_TELEGRAM_CHAT_ID != null &&
         channelUserId === String(env.OWNER_TELEGRAM_CHAT_ID),
+      providerMessageId: `tg:${update.update_id}`,
       receivedAt: Date.now(),
       rawPayload: update,
     };

@@ -43,20 +43,36 @@ const RATES: Record<string, Rates> = {
   "claude-sonnet-4-5-20250929": PRICING.sonnet,
   "gpt-4o-mini": PRICING["gpt-4o-mini"],
   "gpt-4o": PRICING["gpt-4o"],
-  // BYO-LLM picker (dashboard "Modelo de IA")
-  // Sonnet 5 / 5.5: $2/$10 estándar (ver PRICING.sonnet5). Opus 5: $5/$25.
-  "claude-sonnet-5": PRICING.sonnet5,
-  "claude-sonnet-5-5": PRICING.sonnet5,
-  "claude-opus-5": { input: 5.0, cacheRead: 0.5, output: 25.0 },
+  // Tarifas oficiales verificadas el 2026-12-25 (USD por millón de tokens).
+  "claude-haiku-5-5": { input: 0.1, cacheRead: 0.01, output: 0.5 }, // hasta 100k tokens por mensaje
+  "claude-sonnet-5-6": { input: 2.0, cacheRead: 0.1, output: 10.0 },
+  "claude-sonnet-5-5": { input: 2.0, cacheRead: 0.1, output: 10.0 },
+  "claude-sonnet-5": { input: 2.0, cacheRead: 0.2, output: 10.0 },
   "claude-sonnet-4-6": PRICING.sonnet,
+  "claude-opus-5-6": { input: 4.0, cacheRead: 0.2, output: 20.0 },
+  "claude-opus-5-5": { input: 4.0, cacheRead: 0.2, output: 20.0 },
+  "claude-opus-5": { input: 5.0, cacheRead: 0.5, output: 25.0 },
   "claude-opus-4-6": { input: 5.0, cacheRead: 0.5, output: 25.0 },
+  "gpt-6-luna": { input: 0.1, cacheRead: 0.01, output: 0.5 },
+  "gpt-6.1-terra": { input: 1.0, cacheRead: 0.05, output: 5.0 },
+  "grok-4.3": { input: 1.25, cacheRead: 0.2, output: 2.5 },
+  "grok-4.5": { input: 2.0, cacheRead: 0.3, output: 6.0 },
+  "grok-4.7": { input: 2.0, cacheRead: 0.5, output: 6.0 },
+  // Modelos ya apagados: solo para sumar bien el gasto que quedó registrado.
+  "gpt-5": { input: 1.25, cacheRead: 0.125, output: 10.0 },
+  "gpt-5-mini": { input: 0.25, cacheRead: 0.025, output: 2.0 },
+  "gpt-5-nano": { input: 0.05, cacheRead: 0.005, output: 0.4 },
   "gpt-4.1": { input: 2.0, cacheRead: 0.5, output: 8.0 },
   "gpt-4.1-mini": { input: 0.4, cacheRead: 0.1, output: 1.6 },
   "grok-4": { input: 3.0, cacheRead: 0.75, output: 15.0 },
-  "grok-4-fast-non-reasoning": { input: 0.2, cacheRead: 0.05, output: 0.5 },
+  // xAI lo retiró el 15-may-2026: el nombre siguió sirviendo, cobrado como grok-4.3.
+  "grok-4-fast-non-reasoning": { input: 1.25, cacheRead: 0.2, output: 2.5 },
   "grok-3-mini": { input: 0.3, cacheRead: 0.075, output: 0.5 },
   // Gemini (Google) — input/output verificados contra ai.google.dev/pricing (ago-2026).
   // Pro es tier ≤200k tokens; >200k sube a 2.50/15.00 (no lo distinguimos aquí).
+  "gemini-3.5-flash-lite": { input: 0.30, cacheRead: 0.03, output: 2.50 },
+  // Google lo cobra a la mitad hasta el 31-dic-2026; ponemos el precio normal.
+  "gemini-3.8-flash": { input: 1.50, cacheRead: 0.15, output: 7.50 },
   "gemini-2.5-flash-lite": { input: 0.10, cacheRead: 0.01, output: 0.40 },
   "gemini-2.5-flash": { input: 0.30, cacheRead: 0.03, output: 2.50 },
   "gemini-2.5-pro": { input: 1.25, cacheRead: 0.125, output: 10.00 },

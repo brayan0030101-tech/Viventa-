@@ -4,6 +4,7 @@ import { createXai } from "@ai-sdk/xai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { Env } from "../env";
 import type { Tier } from "../upgrade/modelSelector";
+import { modeloVigente } from "./retirados";
 
 /**
  * LLM provider abstraction.
@@ -21,18 +22,18 @@ const ANTHROPIC_DEFAULTS: Record<Tier, string> = {
 };
 
 const OPENAI_DEFAULTS: Record<Tier, string> = {
-  fast: "gpt-4o-mini",
-  smart: "gpt-4o",
+  fast: "gpt-6-luna",
+  smart: "gpt-6-luna",
 };
 
 const XAI_DEFAULTS: Record<Tier, string> = {
-  fast: "grok-4-fast-non-reasoning",
-  smart: "grok-4",
+  fast: "grok-4.3",
+  smart: "grok-4.5",
 };
 
 const GOOGLE_DEFAULTS: Record<Tier, string> = {
-  fast: "gemini-2.5-flash",
-  smart: "gemini-2.5-pro",
+  fast: "gemini-3.5-flash-lite",
+  smart: "gemini-3.8-flash",
 };
 
 /**
@@ -51,23 +52,22 @@ export interface LlmOverrides {
 // separados: `label` mezclaba ambos y no se podía localizar sin romper el
 // nombre del producto.
 export const CURATED_MODELS: { id: string; nombre: string; desc: string; provider: LlmProvider }[] = [
+  { id: "claude-haiku-5-5", nombre: "Claude Haiku 5.5", desc: "modeloDesc.masRapidoBarato", provider: "anthropic" },
   { id: "claude-haiku-4-5-20251001", nombre: "Claude Haiku 4.5", desc: "modeloDesc.rapidoBarato", provider: "anthropic" },
-  { id: "claude-sonnet-5-5", nombre: "Claude Sonnet 5.5", desc: "modeloDesc.mejorEquilibrio", provider: "anthropic" },
-  { id: "claude-sonnet-5", nombre: "Claude Sonnet 5", desc: "modeloDesc.mejorEquilibrio", provider: "anthropic" },
+  { id: "claude-sonnet-5-6", nombre: "Claude Sonnet 5.6", desc: "modeloDesc.mejorEquilibrio", provider: "anthropic" },
+  { id: "claude-sonnet-5-5", nombre: "Claude Sonnet 5.5", desc: "modeloDesc.equilibrado", provider: "anthropic" },
+  { id: "claude-sonnet-5", nombre: "Claude Sonnet 5", desc: "modeloDesc.equilibrado", provider: "anthropic" },
   { id: "claude-sonnet-4-6", nombre: "Claude Sonnet 4.6", desc: "modeloDesc.equilibrado", provider: "anthropic" },
-  { id: "claude-sonnet-4-5-20250929", nombre: "Claude Sonnet 4.5", desc: "modeloDesc.equilibrado", provider: "anthropic" },
-  { id: "claude-opus-5", nombre: "Claude Opus 5", desc: "modeloDesc.maxInteligencia", provider: "anthropic" },
+  { id: "claude-opus-5-6", nombre: "Claude Opus 5.6", desc: "modeloDesc.maxInteligencia", provider: "anthropic" },
+  { id: "claude-opus-5", nombre: "Claude Opus 5", desc: "modeloDesc.masCapaz", provider: "anthropic" },
   { id: "claude-opus-4-6", nombre: "Claude Opus 4.6", desc: "modeloDesc.masCapaz", provider: "anthropic" },
-  { id: "gpt-4o-mini", nombre: "GPT-4o mini", desc: "modeloDesc.rapidoBarato", provider: "openai" },
-  { id: "gpt-4o", nombre: "GPT-4o", desc: "modeloDesc.equilibrado", provider: "openai" },
-  { id: "gpt-4.1-mini", nombre: "GPT-4.1 mini", desc: "modeloDesc.rapido", provider: "openai" },
-  { id: "gpt-4.1", nombre: "GPT-4.1", desc: "modeloDesc.masCapaz", provider: "openai" },
-  { id: "grok-4-fast-non-reasoning", nombre: "Grok 4 Fast", desc: "modeloDesc.rapidoBarato", provider: "xai" },
-  { id: "grok-3-mini", nombre: "Grok 3 mini", desc: "modeloDesc.economico", provider: "xai" },
-  { id: "grok-4", nombre: "Grok 4", desc: "modeloDesc.masCapaz", provider: "xai" },
-  { id: "gemini-2.5-flash-lite", nombre: "Gemini 2.5 Flash-Lite", desc: "modeloDesc.masRapidoBarato", provider: "google" },
-  { id: "gemini-2.5-flash", nombre: "Gemini 2.5 Flash", desc: "modeloDesc.equilibradoEconomico", provider: "google" },
-  { id: "gemini-2.5-pro", nombre: "Gemini 2.5 Pro", desc: "modeloDesc.maxInteligencia", provider: "google" },
+  { id: "gpt-6-luna", nombre: "GPT-6 Luna", desc: "modeloDesc.rapidoBarato", provider: "openai" },
+  { id: "gpt-6.1-terra", nombre: "GPT-6.1 Terra", desc: "modeloDesc.masCapaz", provider: "openai" },
+  { id: "grok-4.3", nombre: "Grok 4.3", desc: "modeloDesc.economico", provider: "xai" },
+  { id: "grok-4.5", nombre: "Grok 4.5", desc: "modeloDesc.equilibrado", provider: "xai" },
+  { id: "grok-4.7", nombre: "Grok 4.7", desc: "modeloDesc.masCapaz", provider: "xai" },
+  { id: "gemini-3.5-flash-lite", nombre: "Gemini 3.5 Flash-Lite", desc: "modeloDesc.equilibradoEconomico", provider: "google" },
+  { id: "gemini-3.8-flash", nombre: "Gemini 3.8 Flash", desc: "modeloDesc.maxInteligencia", provider: "google" },
 ];
 
 /**
@@ -184,7 +184,7 @@ export function createModel(env: Env, tier: Tier, ov?: LlmOverrides): ResolvedMo
     useOvModel = ""; // el modelo elegido era del proveedor sin llave — no aplica
   }
 
-  const modelId = useOvModel || modelIdFor(env, provider, tier);
+  const modelId = modeloVigente(useOvModel || modelIdFor(env, provider, tier));
 
   if (provider === "openai") {
     const openai = createOpenAI({ apiKey });

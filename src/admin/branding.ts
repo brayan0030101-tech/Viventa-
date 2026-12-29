@@ -176,7 +176,7 @@ const STYLES: Record<StyleKey, StylePreset> = {
   },
 };
 
-/** El CSS de un preset: paleta (tokens + utilidades Tailwind hardcodeadas),
+/** El CSS de un preset: paleta (tokens),
  *  cromo inline oscuro, forma y scanlines. `accent/accent2/accentSoft` llegan YA
  *  resueltos (con el override del miembro aplicado si lo hay). */
 function styleCss(p: StylePreset, accent: string, accent2: string, accentSoft: string): string {
@@ -186,29 +186,12 @@ function styleCss(p: StylePreset, accent: string, accent2: string, accentSoft: s
     `--line:${p.line};--linelit:${p.linelit};--cream:${p.cream};--fg:${p.cream};` +
     `--muted:${p.muted};--dim:${p.dim};--border:${p.line};--border-lit:${p.linelit};` +
     `--accent:${accent};--accent-2:${accent2};--accent-soft:${accentSoft}}`;
-  // 2. Utilidades Tailwind: el tailwind.config de layout.ts mapea estos tokens a
-  //    HEX FIJO (no var), y el CDN los inyecta en runtime DESPUÉS de este <style>,
-  //    así que hace falta !important para re-apuntarlas a los tokens del preset.
-  //    Sin esto, los ~420 usos de text-cream/bg-panel/… conservan la paleta
-  //    oscura de Forja (y un preset claro pintaría texto claro sobre claro).
-  const util =
-    `.bg-bg{background-color:var(--bg)!important}` +
-    `.bg-panel{background-color:var(--panel)!important}` +
-    `.bg-panel2{background-color:var(--panel2)!important}` +
-    `.bg-raise{background-color:var(--raise)!important}` +
-    `.bg-line{background-color:var(--line)!important}` +
-    `.bg-linelit{background-color:var(--linelit)!important}` +
-    `.text-cream{color:var(--cream)!important}` +
-    `.text-muted{color:var(--muted)!important}` +
-    `.text-dim{color:var(--dim)!important}` +
-    `.border-line{border-color:var(--line)!important}` +
-    `.border-linelit{border-color:var(--linelit)!important}`;
-  // 3. Cromo inline con color oscuro literal (header + <select> de proyectos):
+  // 2. Cromo inline con color oscuro literal (header + <select> de proyectos):
   //    !important porque el color va en el atributo style inline.
   const chrome =
     `.shell>div>header{background:var(--panel)!important}` +
     `#proj-switcher select{background:var(--panel)!important;border-color:var(--line)!important}`;
-  // 4. Forma: radio en las clases estructurales; las sombras pisan las DURAS del
+  // 3. Forma: radio en las clases estructurales; las sombras pisan las DURAS del
   //    GLOBAL_STYLE (van después en la cascada → sin !important).
   const radiusSel =
     `.bigbtn,.ghostbtn,.chip,.tkcard,.cfgcard,.node,.node-card,.modal-card,.toast,.live-pill,.card,.subtab`;
@@ -219,9 +202,9 @@ function styleCss(p: StylePreset, accent: string, accent2: string, accentSoft: s
     `.toast{box-shadow:${p.shadowCard}}` +
     `.modal-card{box-shadow:${p.shadowCard};border-width:${p.borderWidth}}` +
     `.toast,.live-pill{border-width:${p.borderWidth}}`;
-  // 5. Scanlines (los 3 presets las apagan).
+  // 4. Scanlines (los 3 presets las apagan).
   const scan = p.scanlines ? "" : `.scanlines::after{display:none}`;
-  return root + util + chrome + shape + scan;
+  return root + chrome + shape + scan;
 }
 
 export interface Branding {

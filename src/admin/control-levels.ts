@@ -220,6 +220,17 @@ export const TAKEOVER_CONTROL: ControlDef = {
   ],
 };
 
+// Avisos de Forja Inbox en el teléfono cuando escribe un cliente.
+export const PUSH_CONTROL: ControlDef = {
+  key: SETTING_KEYS.pushMessages,
+  title: "Avisos en tu teléfono",
+  help: "Cuándo te avisa la app Forja Inbox que un cliente escribió. Los tickets y los clientes listos para comprar siempre avisan.",
+  options: [
+    { value: "paused", label: "Solo si atiendes tú", desc: "Te avisa cuando el bot está callado en ese chat.", svg: SVG_HAND },
+    { value: "all", label: "Todos los mensajes", desc: "Te avisa aunque el bot ya esté contestando.", svg: SVG_MANY_BUBBLES },
+  ],
+};
+
 // Registry keyed by setting key, for generic lookups by the helpers + UI.
 export const CONTROLS: Record<string, ControlDef> = {
   [TONE_CONTROL.key]: TONE_CONTROL,
@@ -228,6 +239,7 @@ export const CONTROLS: Record<string, ControlDef> = {
   [MODEL_CONTROL.key]: MODEL_CONTROL,
   [STATUS_CONTROL.key]: STATUS_CONTROL,
   [TAKEOVER_CONTROL.key]: TAKEOVER_CONTROL,
+  [PUSH_CONTROL.key]: PUSH_CONTROL,
 };
 
 // Ordered list for rendering the dashboard in a sensible sequence.
@@ -238,6 +250,7 @@ export const CONTROL_LIST: ControlDef[] = [
   MODEL_CONTROL,
   STATUS_CONTROL,
   TAKEOVER_CONTROL,
+  PUSH_CONTROL,
 ];
 
 // --- Bidirectional mapping helpers -------------------------------------------

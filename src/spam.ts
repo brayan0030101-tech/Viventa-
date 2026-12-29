@@ -5,6 +5,7 @@
 // la ignora por completo. El caso abusivo-pero-variado (insultos, bots que
 // varían el texto) lo cubre la tool snoozeUser, que decide el LLM.
 import { Db } from "./db/client";
+import { isMediaPlaceholder } from "./media/inbound";
 
 export const SPAM_SNOOZE_MS = 60 * 60_000;
 
@@ -17,11 +18,10 @@ export const REPEAT_PAUSE_MESSAGE =
 const SPAM_LOOKBACK = 5;
 // El entrante + 2 iguales previos = 3ª repetición → cooldown.
 const SPAM_REPEATS = 2;
-// Solo cuentan repeticiones RECIENTES: el spam real es una ráfaga. Sin ventana,
-// un lead que respondió "Forja" a tres historias distintas a lo largo de un mes
-// quedaba pausado como spammer (santiago_g_19, 27-ago-2026).
+// Solo cuentan repeticiones RECIENTES: el spam real es una ráfaga. Quien
+// contesta "info" a tres historias distintas en un mes no es spammer.
 export const SPAM_WINDOW_MS = 10 * 60_000;
-// Una sola palabra corta ("Forja", "Info", "Quiero") es una keyword de funnel
+// Una sola palabra corta ("Info", "Quiero", "Precio") es una keyword de funnel
 // ("comenta X y te mando la info"), no abuso — se exenta. El abuso de verdad lo
 // frena el tope diario de turnos.
 const SPAM_KEYWORD_MAX_LEN = 20;
@@ -50,6 +50,7 @@ export async function isRepeatSpam(
   const norm = normalizeForSpam(text);
   if (norm.length < 2) return false; // "ok"/"sí" sueltos no cuentan como spam
   if (looksLikeKeyword(norm)) return false;
+  if (isMediaPlaceholder(text)) return false; // aviso nuestro, no texto del cliente
   const rows = await db.all<{ content: string }>(
     `SELECT content FROM messages
      WHERE conversation_id = ? AND role = 'user' AND created_at > ?
@@ -68,10 +69,7 @@ export async function isRepeatSpam(
 
 export const DAILY_TURN_CAP = 50;
 export const DAILY_CAP_SNOOZE_MS = 12 * 3600_000;
-// Despedida NEUTRAL (sin marca): este mensaje sale en el bot de CUALQUIER
-// miembro, así que no puede mencionar a Santi, Horizontes IA ni su comunidad —
-// era una fuga de marca (un bot de cliente promocionando Horizontes a SUS
-// clientes). Reportado por Eduardo Cruz (bot "Max"), 5-ago-2026.
+// Despedida NEUTRAL, sin marca: sale en el bot de cualquier negocio.
 export const DAILY_CAP_MESSAGE =
   "Por hoy ya te ayudé bastante 🙂 Si necesitas algo más, con gusto seguimos mañana.";
 

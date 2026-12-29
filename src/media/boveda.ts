@@ -1,3 +1,4 @@
+import { fetchInboundMedia } from "./inbound";
 import type { Env } from "../env";
 import { Db } from "../db/client";
 
@@ -123,29 +124,11 @@ export async function captureIncomingMedia(
 ): Promise<string | null> {
   if (!env.MEDIA) return null;
   try {
-    // La CDN de Meta (lookaside.fbsbx.com / cdninstagram) le sirve una PÁGINA
-    // HTML de error a los clientes sin User-Agent de navegador — el fetch pelón
-    // del Worker guardaba ese HTML como si fuera la imagen y el inbox mostraba
-    // "esa imagen ya no está disponible". Con UA + Accept de navegador devuelve
-    // el binario real. Inofensivo para WhatsApp/Telegram/Twilio (ignoran el UA).
-    const res = await fetch(opts.url, {
-      redirect: "follow",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-        Accept: "image/avif,image/webp,image/apng,image/*,video/*,audio/*,*/*;q=0.8",
-      },
-    });
-    if (!res.ok) return null;
-    // Si aun así devolvió una página (HTML/JSON de error) en vez del binario, NO
-    // la archives: guardar el HTML crea una burbuja rota. Mejor no-op → el hilo
-    // muestra el caption y el marcador [IMAGE_URL:], sin media fantasma.
-    const resCt = (res.headers.get("content-type") ?? "").toLowerCase();
-    if (/^\s*(text\/html|application\/json|text\/plain)/.test(resCt)) return null;
-    const mime = opts.mime || res.headers.get("content-type") || "application/octet-stream";
+    // Una URL muerta o una página de error lanza aquí: mejor no archivar que
+    // dejar una burbuja rota. El hilo sigue mostrando el texto del mensaje.
+    const { bytes: body, mime: fetched } = await fetchInboundMedia(opts.url, env, MEDIA_MAX_BYTES);
+    const mime = opts.mime || fetched;
     const kind: MediaKind = opts.kind || kindForMime(mime);
-    const body = await res.arrayBuffer();
-    if (body.byteLength === 0 || body.byteLength > MEDIA_MAX_BYTES) return null;
 
     const id = crypto.randomUUID();
     const key = `media/${opts.conversationId}/${id}.${extForMime(mime)}`;

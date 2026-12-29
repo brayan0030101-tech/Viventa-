@@ -173,7 +173,8 @@ export function widgetScript(o: Opciones): string {
     function abrir(){
       panel.classList.add("abierto");
       saluda();
-      ta.focus();
+      // En el celular el teclado taparía el chat antes de leer el saludo.
+      if (window.matchMedia && matchMedia("(pointer: fine)").matches) ta.focus();
       if (!sondeo) sondeo = setInterval(sondear, 2500);
     }
     function cerrar(){

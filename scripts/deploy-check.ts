@@ -25,14 +25,11 @@ export interface DeployCheckResult {
 }
 
 /**
- * Cómo se invoca npx según el sistema. En Windows es `npx.cmd`, y
- * `execFileSync` NO puede ejecutar un `.cmd`: tira ENOENT. Pasaba
- * desapercibido porque el error se atrapaba y se seguía como si no hubiera
- * secrets — bloqueando el deploy de todos los miembros en Windows.
+ * Wrangler se corre con el mismo Node, sin pasar por npx: en Windows npx es un
+ * .cmd que Node no ejecuta sin shell, y una shell rompe los argumentos con
+ * espacios. Así funciona igual en los tres sistemas (tickets C6A385, issue 37).
  */
-export function binarioNpx(platform: string): string {
-  return platform === "win32" ? "npx.cmd" : "npx";
-}
+export const WRANGLER_JS = "node_modules/wrangler/bin/wrangler.js";
 
 /**
  * Qué hacer cuando un secret requerido no aparece.
@@ -113,6 +110,65 @@ export function ensureMemberToolsFile(
   return true;
 }
 
+/**
+ * Quita comentarios TOML: la línea entera si (tras espacios) empieza con `#`,
+ * y el `# ...` final cuando el `#` no está dentro de comillas. Un placeholder
+ * que solo vive en un comentario no es config sin llenar.
+ */
+export function tomlWithoutComments(toml: string): string {
+  return toml
+    .split(/\r?\n/)
+    .map((line) => {
+      if (line.trimStart().startsWith("#")) return "";
+      let inSingle = false;
+      let inDouble = false;
+      let escaped = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (escaped) {
+          escaped = false;
+          continue;
+        }
+        if (ch === "\\" && inDouble) {
+          escaped = true;
+          continue;
+        }
+        if (ch === '"' && !inSingle) {
+          inDouble = !inDouble;
+          continue;
+        }
+        if (ch === "'" && !inDouble) {
+          inSingle = !inSingle;
+          continue;
+        }
+        if (ch === "#" && !inSingle && !inDouble) return line.slice(0, i);
+      }
+      return line;
+    })
+    .join("\n");
+}
+
+/** Placeholders `{{NAME}}` que siguen en valores, no solo en comentarios. */
+export function unfilledPlaceholders(toml: string): string[] {
+  const code = tomlWithoutComments(toml);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const m of code.matchAll(/\{\{[A-Za-z0-9_]+\}\}/g)) {
+    if (seen.has(m[0])) continue;
+    seen.add(m[0]);
+    out.push(m[0]);
+  }
+  return out;
+}
+
+export function wranglerPlaceholderErrors(toml: string): string[] {
+  const found = unfilledPlaceholders(toml);
+  if (found.length === 0) return [];
+  return [
+    `Quedan placeholders sin llenar en wrangler.toml: ${found.join(", ")}. Reemplázalos por el valor real — un comentario que los mencione no cuenta.`,
+  ];
+}
+
 // Run as a script: read from process.env and exit non-zero on failure.
 // Guarded so importing this module in tests does not call process.exit.
 declare const process: { env: Record<string, string | undefined>; exit(code: number): never };
@@ -138,6 +194,7 @@ if (isMain) {
     }
   } catch { /* si no se puede escribir, el error real saldrá en el build */ }
 
+  let placeholderErrors: string[] = [];
   let tieneBindingAi = true; // si no podemos leer el toml, no acusamos
   try {
     const { readFileSync } = await import("node:fs");
@@ -145,6 +202,7 @@ if (isMain) {
     for (const k of ["BOT_NAME", "BOT_TIER", "ANTHROPIC_BASE_URL"] as const) {
       if (!cfg[k]) cfg[k] = toml.match(new RegExp(`^${k}\\s*=\\s*"([^"]*)"`, "m"))?.[1];
     }
+    placeholderErrors = wranglerPlaceholderErrors(toml);
     // Sin el binding [ai] no hay Workers AI: ni transcripción de notas de voz
     // ni el fallback de visión (bots viejos: update preserva su toml).
     tieneBindingAi = /^\s*\[ai\]/m.test(toml) && /binding\s*=\s*"AI"/.test(toml);
@@ -156,18 +214,17 @@ if (isMain) {
   let secretsLeidos = false;
   try {
     const { execFileSync } = await import("node:child_process");
-    // En Windows `npx` es `npx.cmd` y execFileSync NO puede ejecutar archivos
-    // .cmd: tiraba ENOENT, el catch se lo tragaba, y el miembro no podía
-    // desplegar. (Reportado desde Windows 11 + PowerShell, 28-jul-2026.)
-    const npx = binarioNpx(String((process as any).platform ?? ""));
-    const raw = execFileSync(npx, ["wrangler", "secret", "list"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const raw = execFileSync((process as any).execPath, [WRANGLER_JS, "secret", "list"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
     for (const s of JSON.parse(raw.slice(raw.indexOf("["))) as { name: string }[]) {
       if (!cfg[s.name]) cfg[s.name] = "(remote)";
     }
     secretsLeidos = true;
   } catch { /* sin red, sin login, o wrangler no disponible: no sabemos */ }
 
-  const errors: string[] = [];
+  const errors: string[] = [...placeholderErrors];
   const warnings: string[] = [];
   if (!cfg.BOT_NAME) errors.push("Falta BOT_NAME en wrangler.toml.");
   if (!cfg.BOT_TIER) errors.push("Falta BOT_TIER ('free' | 'pro') en wrangler.toml.");
@@ -175,10 +232,14 @@ if (isMain) {
     const v = faltaSecret("DASHBOARD_PASSWORD", secretsLeidos);
     (v.nivel === "error" ? errors : warnings).push(v.mensaje);
   }
-  if (!cfg.ANTHROPIC_API_KEY && !cfg.OPENAI_API_KEY && !cfg.XAI_API_KEY) {
+  if (secretsLeidos && !cfg.ANTHROPIC_API_KEY && !cfg.OPENAI_API_KEY && !cfg.XAI_API_KEY) {
     warnings.push("Aún no hay llave de IA como secret — el bot desplegará pero no contestará. Ponla con `wrangler secret put ANTHROPIC_API_KEY` (o desde el panel: Configuración → Modelo de IA).");
   }
-  if (!cfg.TELEGRAM_BOT_TOKEN && !cfg.MANYCHAT_API_KEY && !cfg.TWILIO_ACCOUNT_SID && !cfg.META_PAGE_ACCESS_TOKEN) {
+  if (
+    secretsLeidos &&
+    !cfg.TELEGRAM_BOT_TOKEN && !cfg.MANYCHAT_API_KEY && !cfg.TWILIO_ACCOUNT_SID && !cfg.META_PAGE_ACCESS_TOKEN &&
+    !cfg.INSTAGRAM_ACCESS_TOKEN && !cfg.WHATSAPP_ACCESS_TOKEN && !cfg.KAPSO_API_KEY && !cfg.YCLOUD_API_KEY && !cfg.ZERNIO_API_KEY
+  ) {
     warnings.push("Aún no hay canales conectados — normal antes de la FASE 3 (se conectan con el panel abierto en /admin/conexiones).");
   }
   // Telegram sin secret_token = webhook abierto: cualquiera con la URL puede
@@ -189,7 +250,7 @@ if (isMain) {
       "Agrega estas dos líneas y redeploy:\n     [ai]\n     binding = \"AI\"",
     );
   }
-  if (cfg.TELEGRAM_BOT_TOKEN && !cfg.TELEGRAM_WEBHOOK_SECRET) {
+  if (cfg.TELEGRAM_BOT_TOKEN && secretsLeidos && !cfg.TELEGRAM_WEBHOOK_SECRET) {
     warnings.push(
       "Tu webhook de Telegram no tiene secreto: cualquiera con la URL del worker puede escribirle a tu bot. " +
       "Protégelo así: genera un valor aleatorio, guárdalo con `wrangler secret put TELEGRAM_WEBHOOK_SECRET`, " +

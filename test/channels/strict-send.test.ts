@@ -74,7 +74,7 @@ function zernioDb(): D1Database {
 
 const CANALES: {
   nombre: string;
-  send: (r: OutgoingReply, env: Env, opts?: { strict?: boolean }) => Promise<void>;
+  send: (r: OutgoingReply, env: Env, opts?: { strict?: boolean }) => Promise<unknown>;
   env: () => Env;
   canal: OutgoingReply["channel"];
 }[] = [

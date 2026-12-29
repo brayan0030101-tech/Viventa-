@@ -107,6 +107,7 @@ async function runTurn(agent: any, replyText: string, opts: { callSearchKb?: boo
 
   agent.state.pendingMessages = [{ text: "hola, precio?", receivedAt: Date.now() }];
   await agent.processBuffer();
+    await agent.turnChain;
 }
 
 beforeEach(() => {

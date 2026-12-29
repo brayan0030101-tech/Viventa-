@@ -71,9 +71,25 @@ export function dedupeRepeatedSentences(text: string): string {
   });
 }
 
+/**
+ * Texto plano para el cliente. El widget web pinta los símbolos crudos y
+ * WhatsApp usa *un* asterisco, no dos: **texto** se ve roto en todos lados. El
+ * prompt ya pide texto plano; esto atrapa lo que al modelo se le escapa.
+ */
+export function stripMarkdown(text: string): string {
+  return text
+    .replace(/!?\[([^\]\n[]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) =>
+      label.trim() === url ? url : `${label.trim()}: ${url}`)
+    .replace(/\*\*([^\n]+?)\*\*/g, "$1")
+    .replace(/(?<![\w/])__([^\n]+?)__(?!\w)/g, "$1")
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/^[ \t]*[-*]\s+/gm, "• ");
+}
+
 export function chunkReply(text: string, maxChunks: number = DEFAULT_MAX_CHUNKS): string[] {
   const cap = Math.max(1, Math.floor(maxChunks));
-  const trimmed = dedupeRepeatedSentences(fixStuckSentences(text.trim()));
+  const trimmed = dedupeRepeatedSentences(fixStuckSentences(stripMarkdown(text).trim()));
 
   if (cap === 1) return [trimmed];
 
@@ -85,13 +101,15 @@ export function chunkReply(text: string, maxChunks: number = DEFAULT_MAX_CHUNKS)
   if (paras.length > cap) {
     // Keep the first cap-1 paragraphs, merge the tail into the last chunk
     const head = paras.slice(0, cap - 1);
-    const tail = paras.slice(cap - 1).join(" ");
+    const tail = paras.slice(cap - 1).join("\n\n");
     return [...head, tail];
   }
 
   // Single paragraph — try sentence split. Un URL no se parte aquí: no lleva
   // espacio tras sus puntos y este split exige \s+ (espacio real).
-  const sentences = trimmed.split(/(?<=[.!?])\s+/).filter(Boolean);
+  // Con saltos de línea es una lista o un resumen: partirla la vuelve ilegible.
+  if (trimmed.includes("\n")) return [trimmed];
+  const sentences = trimmed.split(/(?<=[.!?])(?<!\b\d{1,2}\.)\s+/).filter(Boolean);
   if (sentences.length <= 1) return [trimmed];
 
   // Distribute sentences into <= cap groups

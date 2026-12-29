@@ -174,6 +174,14 @@ Debe devolver `ping` con status `200`. Si no, tu Worker no está desplegado con 
 
 Busca la fila **`messages`** y dale **Subscribe**. Sin suscribir `messages`, Meta no te manda los mensajes entrantes.
 
+**Si el webhook quedó verificado pero no llega ningún mensaje**, casi siempre falta conectar tu cuenta de WhatsApp (WABA) con la app. Con el Access Token y el WhatsApp Business Account ID en variables de tu terminal (no en el chat):
+
+```bash
+curl -X POST "https://graph.facebook.com/v21.0/$WABA_ID/subscribed_apps" -H "Authorization: Bearer $WHATSAPP_ACCESS_TOKEN"
+```
+
+Debe responder `{"success":true}`.
+
 ---
 
 ## FASE D — (Solo Ruta B) si registras tu número real DESPUÉS de la prueba

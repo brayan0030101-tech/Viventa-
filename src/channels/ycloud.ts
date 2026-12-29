@@ -26,6 +26,7 @@ import { resolveTakeoverMs } from "../db/settings";
 
 const YCLOUD_BASE = "https://api.ycloud.com/v2";
 const MEDIA_TTL_MS = 10 * 60 * 1000; // la URL firmada del proxy vive 10 min
+const MEDIA_RETRY_MS = [800, 1600, 3200];
 const SIG_TOLERANCE_S = 5 * 60; // ±5 min de tolerancia para el timestamp de la firma
 
 interface YCloudMedia {
@@ -58,6 +59,7 @@ interface YCloudEchoMessage {
   from?: string; // negocio
   to?: string; // cliente
   type?: string;
+  text?: { body?: string };
   customerProfile?: { name?: string };
   // Solo en echoes de audio (confirmado contra la doc oficial de YCloud,
   // docs.ycloud.com/reference/whatsapp-business-app-sent-message-sync-webhook-examples):
@@ -222,11 +224,18 @@ export async function serveYCloudMedia(
   const expected = await hmacHex(secret, src ? `${mediaId}.${exp}.${src}` : `${mediaId}.${exp}`);
   if (!timingSafeEqual(expected, sig)) return new Response("bad signature", { status: 403 });
 
-  // Con `src` se baja el enlace COMPLETO del evento (trae la firma de YCloud);
-  // sin él, el camino viejo por id (YCloud suele rechazarlo).
-  const res = await fetch(src ?? `${YCLOUD_BASE}/whatsapp/media/download/${encodeURIComponent(mediaId)}`, {
-    headers: { "X-API-Key": apiKey },
-  });
+  // Con `src` se baja el enlace COMPLETO del evento (trae la firma de YCloud); sin él, el camino viejo por id.
+  // El aviso llega antes de que YCloud termine de guardar el archivo: los primeros intentos dan 404 y el tercero o cuarto ya lo trae.
+  let res: Response;
+  for (let i = 0; ; i++) {
+    res = await fetch(src ?? `${YCLOUD_BASE}/whatsapp/media/download/${encodeURIComponent(mediaId)}`, {
+      headers: { "X-API-Key": apiKey },
+    });
+    const vale = res.status === 404 || res.status === 429 || res.status >= 500;
+    if (res.ok || !vale || i >= MEDIA_RETRY_MS.length) break;
+    await res.body?.cancel();
+    await new Promise((r) => setTimeout(r, MEDIA_RETRY_MS[i]));
+  }
   if (!res.ok) {
     const detail = (await res.text().catch(() => "")).slice(0, 200);
     console.error(
@@ -296,6 +305,11 @@ export async function parseYCloudEvents(
     // Documento/PDF: el bot no lo lee, pero se archiva y escala a una persona.
     fileUrl = (await signedMediaUrl(m.document.id, env, origin, m.document.link)) ?? undefined;
     text = m.document.caption || undefined;
+  } else if (m.type === "interactive") {
+    const tap = m.interactive?.button_reply ?? m.interactive?.list_reply;
+    text = tap?.title || tap?.id || undefined;
+  } else if (m.type === "button") {
+    text = m.button?.text || m.button?.payload || undefined;
   } else {
     return []; // video/location/… no soportados aún
   }
@@ -350,6 +364,12 @@ export async function ycloudOwnerTakeover(body: YCloudWebhookBody, env: Env, ori
   }
   const phone = normPhone(body.whatsappMessage?.to);
   if (!phone) return false;
+  // YCloud puede repetir el mismo aviso: sin este filtro cada repetición alargaba la pausa (arreglo de Forja 1.0.78).
+  const wamidVisto = body.whatsappMessage?.wamid;
+  if (wamidVisto) {
+    const { seenBefore } = await import("../db/dedup");
+    if (await seenBefore(new Db(env.DB), `eco:${wamidVisto}`).catch(() => false)) return true;
+  }
   const convs = new ConversationsRepo(new Db(env.DB));
   const conv = await convs.getOrCreate("ycloud", phone, body.whatsappMessage?.customerProfile?.name);
   await convs.setPausedUntil(conv.id, Date.now() + (await resolveTakeoverMs(env)));

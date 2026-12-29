@@ -63,6 +63,8 @@ bindings creados. Si falta algo, se detiene y te dice qué.
 | Error | Causa | Cómo arreglarlo |
 |---|---|---|
 | `Authentication error` al desplegar | wrangler perdió la sesión | corre `pnpm wrangler login` otra vez |
+| `wrangler deploy` termina con `code: 10063` (o "you need a workers.dev subdomain") | la cuenta de Cloudflare es nueva y no tiene su dirección `workers.dev` | entra a dash.cloudflare.com → **Workers & Pages** una vez: ahí se crea sola. Vuelve a desplegar |
+| `The engine "node" is incompatible` o Wrangler pide otra versión de Node | Wrangler necesita Node 22.19 o superior | instala la versión LTS desde nodejs.org, abre una terminal nueva y corre `pnpm install` |
 | deploy-check: `Missing secret ANTHROPIC_API_KEY` | falta la llave de Claude (obligatoria) | `pnpm wrangler secret put ANTHROPIC_API_KEY` |
 | deploy-check: `Missing secret DASHBOARD_PASSWORD` | falta la contraseña del dashboard (obligatoria en Pro) | `pnpm wrangler secret put DASHBOARD_PASSWORD` |
 | deploy-check: `Missing binding DB / KB` | la base de datos o el índice no existen | crea el faltante con el nombre namespaceado que ya está en `wrangler.toml` (`grep -E 'database_name|index_name' wrangler.toml`): `wrangler d1 create <database_name>` o `wrangler vectorize create <index_name> --dimensions=1024 --metric=cosine`, y verifica el binding en `wrangler.toml`. El binding `CATALOG`/R2 viene comentado y es OPCIONAL (solo lead magnets) — no da este error salvo que lo hayas activado. |
@@ -109,7 +111,9 @@ bindings creados. Si falta algo, se detiene y te dice qué.
 | El bot deja de responder en Telegram tras configurar el secreto | el `setWebhook` se corrió sin `secret_token` (o con otro valor) y el worker responde 403 | vuelve a correr el `setWebhook` de la guía agregando `&secret_token=<el valor que guardaste en TELEGRAM_WEBHOOK_SECRET>` |
 | Telegram: el webhook responde error | token mal o URL incorrecta | verifica con `getWebhookInfo`; revisa `TELEGRAM_BOT_TOKEN` y que la URL termine en `/webhooks/telegram` |
 | El bot tarda mucho en responder (>10s) | el buffer de mensajes está alto | baja `BUFFER_SECONDS` en `wrangler.toml` (ej. `5`) y redeploya |
+| Un mensaje largo (varios datos a la vez) no recibe respuesta; un "hola" sí | el turno del LLM pasaba de 30s dentro del candado del Durable Object | esta versión saca el turno del candado (`waitUntil`). Redeploya. En logs viejos: `blockConcurrencyWhile() … waited for too long` |
 | El bot agrupa varios mensajes en una sola respuesta | comportamiento esperado del buffer | si lo quieres más reactivo baja `BUFFER_SECONDS`; si quieres que junte más, súbelo |
+| El panel `/admin` se pone lento o D1 se queda sin cuota gratis | faltaban índices de `conversation_id` en `leads`/`tickets` | esta versión los agrega. En un bot **ya desplegado** corre `pnpm db:apply:remote` o el SQL de `src/db/MIGRATIONS.md` — cambiar el código no crea el índice en la base remota |
 | El bot responde en el idioma equivocado | `BOT_LANGUAGE` mal configurado | edita `BOT_LANGUAGE` en `wrangler.toml` y redeploya |
 | `streamText failed: 401` / `invalid x-api-key` | la llave de Claude es inválida o expiró | renueva en console.anthropic.com y vuelve a poner `pnpm wrangler secret put ANTHROPIC_API_KEY` |
 | El bot ignora notas de voz | falta transcripción o canal sin audio | la transcripción usa Whisper de Workers AI; confirma que el binding **AI** exista en `wrangler.toml` |
@@ -212,6 +216,7 @@ indexarlos en Vectorize para que el bot use la info nueva.
 | `Vectorize: index not found` | el índice no existe | `pnpm wrangler vectorize create <index_name-de-wrangler.toml> --dimensions=1024 --metric=cosine` (mira el `index_name` con `grep index_name wrangler.toml`) |
 | `dimension mismatch` al indexar | el índice se creó con dimensiones distintas | borra y recrea el índice con `--dimensions=1024` (embeddings BGE) |
 | La búsqueda (`searchKb`) devuelve resultados raros o vacíos | poca info o documentos muy largos | divide los `.md` en secciones claras por tema y reindexa |
+| El panel muestra la KB indexada pero el bot dice que no tiene el dato (scores altos, contenido vacío) | Vectorize no devolvía metadata salvo que se pida `returnMetadata: "all"` | esta versión ya lo pide. Redeploya — no hace falta reindexar |
 | `member/config.local.ts` cambió pero el bot no lo refleja | esa config se lee en runtime, no es KB | no requiere reindex; basta redeploy con `pnpm run deploy` (no toca tu carpeta `member/`) |
 
 **Reindexar la KB** (corre esto cada vez que edites `member/kb/*.md`):

@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { Env } from "./env";
 import { Db } from "./db/client";
+import { stripMediaMarkers } from "./lib/media-markers";
 import { conNegocio, htmlLang, textosWidget } from "./web/textos";
 
 /**
@@ -39,11 +40,17 @@ export function demoOverLimit(used: number): boolean {
   return used >= MAX_TURNS_PER_SESSION;
 }
 
-/** GET /demo/poll?session=…&after=… → mensajes del bot posteriores a `after`. */
+/**
+ * GET /demo/poll?session=…&after=… → lo que contestó el bot (o una persona desde
+ * el panel) después de `after`. Con `after=now` solo devuelve la hora del
+ * servidor: la página arranca de ahí, porque el reloj del visitante puede ir
+ * adelantado y entonces nunca vería la respuesta.
+ */
 export async function demoPoll(c: Context<{ Bindings: Env }>) {
   if (!demoEnabled(c.env)) return c.json({ ok: false, error: "demo_off" }, 404);
 
   const sessionId = (c.req.query("session") ?? "").slice(0, 64);
+  if (c.req.query("after") === "now") return c.json({ ok: true, messages: [], now: Date.now() });
   const after = Number(c.req.query("after") ?? 0) || 0;
   if (!sessionId) return c.json({ ok: false, error: "missing_session" }, 400);
 
@@ -56,14 +63,14 @@ export async function demoPoll(c: Context<{ Bindings: Env }>) {
 
   const rows = await db.all<{ role: string; content: string; created_at: number }>(
     `SELECT role, content, created_at FROM messages
-      WHERE conversation_id = ? AND created_at > ? AND role = 'assistant'
+      WHERE conversation_id = ? AND created_at > ? AND role IN ('assistant','owner') AND TRIM(content) != ''
       ORDER BY created_at ASC LIMIT 20`,
     [conv.id, after],
   );
 
   return c.json({
     ok: true,
-    messages: rows.map((r) => ({ text: r.content, at: r.created_at })),
+    messages: rows.map((r) => ({ text: stripMediaMarkers(r.content), at: r.created_at })),
   });
 }
 
@@ -119,7 +126,7 @@ export function demoPage(c: Context<{ Bindings: Env }>) {
   footer{padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--panel);
          border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-end}
   textarea{flex:1;resize:none;background:#0e1116;color:var(--ink);border:1px solid var(--line);
-           border-radius:20px;padding:11px 15px;font:inherit;font-size:15px;max-height:120px;outline:none}
+           border-radius:20px;padding:11px 15px;font:inherit;font-size:16px;max-height:120px;outline:none}
   textarea:focus{border-color:var(--me)}
   button{background:var(--me);color:#fff;border:none;border-radius:50%;width:42px;height:42px;
          font-size:18px;cursor:pointer;flex:0 0 auto;transition:.15s}
@@ -151,7 +158,18 @@ export function demoPage(c: Context<{ Bindings: Env }>) {
             localStorage.setItem(KEY,sid); }
 
   var chat=document.getElementById('chat'), ta=document.getElementById('t'), btn=document.getElementById('s');
-  var since=0, polling=null, waiting=false;
+  var since=null, waiting=false, giveUp=null;
+
+  // Se escucha todo el rato: una respuesta puede traer varias burbujas, y quien
+  // atiende desde el panel contesta cuando puede.
+  function ready(){
+    if(since!==null) return Promise.resolve();
+    return fetch('/demo/poll?after=now&session='+encodeURIComponent(sid))
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if(since===null) since=d.now; });
+  }
+  ready().catch(function(){});
+  setInterval(function(){ if(!document.hidden) poll(); },1500);
 
   function scroll(){ chat.scrollTop=chat.scrollHeight; }
   function add(text,who,cls){
@@ -171,14 +189,14 @@ export function demoPage(c: Context<{ Bindings: Env }>) {
   btn.addEventListener('click',send);
 
   function poll(){
+    if(since===null) return;
     fetch('/demo/poll?session='+encodeURIComponent(sid)+'&after='+since)
       .then(function(r){ return r.json(); })
       .then(function(d){
         if(!d||!d.ok||!d.messages||!d.messages.length) return;
         stopTyping();
-        d.messages.forEach(function(m){ add(m.text,'bot'); if(m.at>since) since=m.at; });
+        d.messages.forEach(function(m){ if(m.at<=since) return; add(m.text,'bot'); since=m.at; });
         waiting=false; btn.disabled=false;
-        if(polling){ clearInterval(polling); polling=null; }
       }).catch(function(){});
   }
 
@@ -186,10 +204,9 @@ export function demoPage(c: Context<{ Bindings: Env }>) {
     var text=ta.value.trim(); if(!text||waiting) return;
     add(text,'me'); ta.value=''; ta.style.height='auto';
     waiting=true; btn.disabled=true; typing();
-    if(!since) since=Date.now()-1000;
-
-    fetch('/demo/send',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({sessionId:sid,text:text})})
+    ready().then(function(){
+      return fetch('/demo/send',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sessionId:sid,text:text})}); })
       .then(function(r){ return r.json().catch(function(){ return {ok:r.ok}; }); })
       .then(function(d){
         if(d&&d.ok===false){
@@ -199,10 +216,8 @@ export function demoPage(c: Context<{ Bindings: Env }>) {
               : ${JSON.stringify(tx.demoErrorGenerico)},'bot','err');
           return;
         }
-        if(polling) clearInterval(polling);
-        polling=setInterval(poll,1200);
-        setTimeout(function(){ if(waiting){ stopTyping(); waiting=false; btn.disabled=false;
-          if(polling){clearInterval(polling);polling=null;} } },45000);
+        clearTimeout(giveUp);
+        giveUp=setTimeout(function(){ if(waiting){ stopTyping(); waiting=false; btn.disabled=false; } },90000);
       })
       .catch(function(){ stopTyping(); waiting=false; btn.disabled=false;
                          add(${JSON.stringify(tx.demoSinConexion)},'bot','err'); });

@@ -151,7 +151,7 @@ function fillMap(model: ReportModel): Record<string, string> {
     TOPIC_PILLS: pills(ctx.topics, accent),
     MISSED: missed,
     STARS: starRow(ctx.botRating, accent),
-    PEAK_HOUR: ctx.peakHour == null ? "—" : `${String(ctx.peakHour).padStart(2, "0")}:00 UTC`,
+    PEAK_HOUR: ctx.peakHour == null ? "—" : `${String(ctx.peakHour).padStart(2, "0")}:00`,
     TREND_DELTA: ctx.trendDeltaPct == null ? "" : `▲ ${ctx.trendDeltaPct}% vs promedio`,
     CUSTOMER_MESSAGES: String(s.customerMessages),
     NEW_CONVERSATIONS: String(s.newConversations),

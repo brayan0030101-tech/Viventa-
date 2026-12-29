@@ -259,3 +259,41 @@ describe("inbox — filtros por sentimiento del Analista", () => {
     expect(hc).not.toContain("Enojado");
   });
 });
+
+describe("inbox — WhatsApp: ventana de 24 h y recibos (ticket D473B2)", () => {
+  const reply = (id: string) =>
+    adminApp.request(
+      `/conversations/${encodeURIComponent(id)}/reply`,
+      { method: "POST", headers: FORM, body: new URLSearchParams({ text: "Hola" }) },
+      env,
+    );
+
+  it("fuera de 24 h no manda ni guarda, y lo dice", async () => {
+    const conv = await convs.getOrCreate("whatsapp", "52155", "Ana");
+    await msgs.append(conv.id, "user", "hola", { createdAt: Date.now() - 30 * 3_600_000 });
+    const html = await (await reply(conv.id)).text();
+    expect(html).toContain("24 horas");
+    expect(sendReplyMock).not.toHaveBeenCalled();
+    expect((await msgs.lastN(conv.id, 5)).some((m) => m.role === "owner")).toBe(false);
+  });
+
+  it("manda en modo estricto y el hilo muestra lo que Meta contestó", async () => {
+    const conv = await convs.getOrCreate("whatsapp", "52156", "Ana");
+    await msgs.append(conv.id, "user", "hola");
+    sendReplyMock.mockResolvedValue({ providerMessageId: "wamid.1" });
+    await reply(conv.id);
+    expect(sendReplyMock.mock.calls[0][2]).toEqual({ strict: true });
+    const { applyWhatsAppStatuses } = await import("../../src/db/deliveries");
+    await applyWhatsAppStatuses(db, [{ wamid: "wamid.1", status: "failed", timestamp: Date.now(), errorCode: 131047 }]);
+    const html = await (await adminApp.request(`/conversations/thread/${encodeURIComponent(conv.id)}`, { headers: AUTH }, env)).text();
+    expect(html).toContain("No le llegó");
+  });
+});
+
+it("un turno con solo herramientas muestra el chip, no una burbuja vacía (ticket 37CE35)", async () => {
+  const conv = await convs.getOrCreate("telegram", "u9", "Ana");
+  await msgs.append(conv.id, "assistant", "", { toolCalls: [{ toolName: "captureLead", input: {} }] } as any);
+  const html = await (await adminApp.request(`/conversations/thread/${encodeURIComponent(conv.id)}`, { headers: AUTH }, env)).text();
+  expect(html).toContain("captureLead");
+  expect(html).not.toMatch(/white-space:pre-wrap;color:var\(--cream\)"><\/div>/);
+});

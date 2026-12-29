@@ -20,6 +20,7 @@
  * misma: un botón puede salir en el idioma equivocado, pero NUNCA vacío.
  */
 import type { Env } from "../env";
+import { hidesForja } from "./branding";
 
 export type LocalePanel = "es-419" | "es-ES" | "en" | "pt-BR";
 
@@ -215,6 +216,7 @@ const ES419 = {
   "stats.mensajesPorDia": "📈 Mensajes por día",
   "comun.sesionActiva": "sesi\u00f3n activa",
   "agente.queCerebro": "Qu\u00e9 cerebro usa tu bot:",
+  "inbox.ventanaCerrada": "No se envió: este cliente no escribe hace más de 24 horas y WhatsApp solo acepta una plantilla aprobada. Mándala desde la app o desde Difusión.",
   "inbox.escribeMensajePrimero": "Escribe un mensaje primero.",
   "inbox.conversacionNoEncontrada": "\u2717 Conversaci\u00f3n no encontrada.",
   "twilio.waConvMarketing": "WhatsApp \u00b7 marketing (Meta)",
@@ -252,6 +254,8 @@ const ES419 = {
   "leads.sinNombre": "(sin nombre)",
   "leads.colContacto": "Contacto",
   "leads.colResumen": "Resumen \u00b7 click para ver detalle",
+  "leads.csvHora": "Hora",
+  "leads.csvResumen": "Resumen",
   "leads.colEstado": "Estado",
   "leads.verConversacion": "Ver conversaci\u00f3n completa",
   "leads.sinConversacion": "Sin conversaci\u00f3n ligada",
@@ -627,7 +631,7 @@ const ES419 = {
   "costs.guardar": "Guardar",
   "costs.totalEsteMes": "Total este mes",
   "costs.iaMasTwilio": "IA + Twilio",
-  "costs.tarjetaIa": "\ud83e\udde0 IA (Claude)",
+  "costs.tarjetaIa": "\ud83e\udde0 IA",
   "costs.hoy": "hoy",
   "costs.conversaciones": "conversaciones",
   "costs.twilioNoDisponible": "Twilio no disponible",
@@ -708,6 +712,9 @@ const ES419 = {
   "config.superPlantillaAyuda": "SID de tu plantilla HSM aprobada para reenganchar en WhatsApp fuera de 24h. En Telegram no se necesita.",
   "config.superAutomaticosTitulo": "Tambi\u00e9n activos \u00b7 autom\u00e1ticos (sin switch)",
   "config.superAutomaticosAyuda": "Estos corren solos en Pro; aqu\u00ed ves su estado real.",
+  "config.superBlindajeFraseLabel": "Qué dice el bot cuando frena un dato inventado",
+  "config.superBlindajeFraseAyuda": "Reemplaza solo la frase sin respaldo. Déjalo vacío para usar la de siempre, en el idioma del cliente.",
+  "config.superBlindajeFrasePlaceholder": "Se lo confirmo y le escribo enseguida.",
   "config.superBlindaje": "\ud83d\udee1\ufe0f Blindaje anti-invento",
   "config.superBlindajeOk": "Verifica cada respuesta antes de enviarla",
   "config.superBlindajeOff": "Apagado (blindaje_enabled = off)",
@@ -793,6 +800,12 @@ const ES419 = {
   "control.estadoActivoDesc": "El bot responde a sus clientes.",
   "control.estadoPausa": "En pausa",
   "control.estadoPausaDesc": "El bot no responde (útil en vacaciones).",
+  "control.avisosTitulo": "Avisos en tu teléfono",
+  "control.avisosAyuda": "Cuándo te avisa la app Forja Inbox que un cliente escribió. Los tickets y los clientes listos para comprar siempre avisan.",
+  "control.avisosPausa": "Solo si atiendes tú",
+  "control.avisosPausaDesc": "Te avisa cuando el bot está callado en ese chat.",
+  "control.avisosTodos": "Todos los mensajes",
+  "control.avisosTodosDesc": "Te avisa aunque el bot ya esté contestando.",
   "control.takeoverTitulo": "Cuando tomas el control",
   "control.takeoverAyuda": "Cuánto se queda callado el bot en ese chat después de que tú intervienes (le respondes o lo pausas). Siempre puedes reanudarlo antes con el botón.",
   "control.takeover1h": "1 hora",
@@ -865,7 +878,7 @@ const ES419 = {
   "agente.memoriaExplicacion": "El bot recuerda los <b class=\"text-cream\">\u00faltimos 20 mensajes</b> de cada conversaci\u00f3n (guardados en la base D1). Los mensajes con m\u00e1s de 90 d\u00edas se borran autom\u00e1ticamente cada noche.",
   "agente.alcanceGeneral": "Vista <b class=\"text-cream\">General</b>: prender/apagar aqu\u00ed afecta a todos los canales.",
   "agente.avisoToolCritica": "No recomendamos apagar esta tool: el bot la necesita para funcionar bien.",
-  "agente.promptEfectivoIntro": "Este es el prompt efectivo \u2014 exactamente lo que Claude recibe.",
+  "agente.promptEfectivoIntro": "Este es el prompt efectivo \u2014 exactamente lo que recibe la IA.",
   "agente.promptModoManual": "Est\u00e1s en modo manual: el texto de abajo se usa tal cual.",
   "agente.promptModoAutomatico": "Se genera solo con la informaci\u00f3n del negocio. Si lo editas y guardas, se congela como prompt manual y deja de actualizarse autom\u00e1ticamente.",
   "agente.toolsAfectaTodosCanales": "Prender/apagar aqu\u00ed afecta a todos los canales.",
@@ -977,7 +990,7 @@ const ES419 = {
   "overview.ultimas24h": "\u00faltimas 24 horas",
   "overview.conversacionesDistintasHoy": "conversaciones distintas hoy",
   "overview.nuevosHoy": "nuevos hoy",
-  "overview.costoPie": "{n} mensajes \u00b7 Claude \u00b7 30 d\u00edas",
+  "overview.costoPie": "{n} mensajes \u00b7 30 d\u00edas",
   "overview.saludDelBot": "Salud del bot",
   "overview.verTickets": "ver tickets",
   "overview.ticketsAbiertos": "{n} tickets abiertos",
@@ -1450,6 +1463,7 @@ const EN: Record<ClaveI18n, string> = {
   "stats.mensajesPorDia": "📈 Messages per day",
   "comun.sesionActiva": "active session",
   "agente.queCerebro": "Which brain your bot uses:",
+  "inbox.ventanaCerrada": "Not sent: this customer hasn't written in over 24 hours and WhatsApp only accepts an approved template. Send one from the app or from Broadcast.",
   "inbox.escribeMensajePrimero": "Write a message first.",
   "inbox.conversacionNoEncontrada": "\u2717 Conversation not found.",
   "twilio.waConvMarketing": "WhatsApp \u00b7 marketing (Meta)",
@@ -1487,6 +1501,8 @@ const EN: Record<ClaveI18n, string> = {
   "leads.sinNombre": "(no name)",
   "leads.colContacto": "Contact",
   "leads.colResumen": "Summary \u00b7 click to expand",
+  "leads.csvHora": "Time",
+  "leads.csvResumen": "Summary",
   "leads.colEstado": "Status",
   "leads.verConversacion": "View full conversation",
   "leads.sinConversacion": "No linked conversation",
@@ -1864,7 +1880,7 @@ const EN: Record<ClaveI18n, string> = {
   "costs.guardar": "Save",
   "costs.totalEsteMes": "Total this month",
   "costs.iaMasTwilio": "AI + Twilio",
-  "costs.tarjetaIa": "\ud83e\udde0 AI (Claude)",
+  "costs.tarjetaIa": "\ud83e\udde0 AI",
   "costs.hoy": "today",
   "costs.conversaciones": "conversations",
   "costs.twilioNoDisponible": "Twilio not available",
@@ -1945,6 +1961,9 @@ const EN: Record<ClaveI18n, string> = {
   "config.superPlantillaAyuda": "SID of your approved HSM template for re-engaging on WhatsApp past 24h. Not needed on Telegram.",
   "config.superAutomaticosTitulo": "Also running \u00b7 automatic (no switch)",
   "config.superAutomaticosAyuda": "These run on their own on Pro; here's their real status.",
+  "config.superBlindajeFraseLabel": "What the bot says when it stops a made-up fact",
+  "config.superBlindajeFraseAyuda": "It replaces only the sentence that has no backing. Leave it empty to use the default one, in your customer's language.",
+  "config.superBlindajeFrasePlaceholder": "Let me confirm that for you and I'll get back to you.",
   "config.superBlindaje": "\ud83d\udee1\ufe0f Shield against made-up answers",
   "config.superBlindajeOk": "Checks every answer before sending it",
   "config.superBlindajeOff": "Off (blindaje_enabled = off)",
@@ -2028,6 +2047,12 @@ const EN: Record<ClaveI18n, string> = {
   "control.estadoActivoDesc": "The bot answers your customers.",
   "control.estadoPausa": "Paused",
   "control.estadoPausaDesc": "The bot stays quiet (handy on vacation).",
+  "control.avisosTitulo": "Alerts on your phone",
+  "control.avisosAyuda": "When the Forja Inbox app tells you a customer wrote. Tickets and ready-to-buy customers always alert you.",
+  "control.avisosPausa": "Only when you're handling it",
+  "control.avisosPausaDesc": "Alerts you when the bot is quiet in that chat.",
+  "control.avisosTodos": "Every message",
+  "control.avisosTodosDesc": "Alerts you even when the bot is already replying.",
   "control.takeoverTitulo": "When you take over",
   "control.takeoverAyuda": "How long the bot stays quiet in that chat after you step in (you reply or pause it). You can always bring it back sooner with the button.",
   "control.takeover1h": "1 hour",
@@ -2100,7 +2125,7 @@ const EN: Record<ClaveI18n, string> = {
   "agente.memoriaExplicacion": "The bot remembers the <b class=\"text-cream\">last 20 messages</b> of each conversation (stored in the D1 database). Messages older than 90 days are deleted automatically every night.",
   "agente.alcanceGeneral": "<b class=\"text-cream\">General</b> view: turning tools on or off here affects every channel.",
   "agente.avisoToolCritica": "We don't recommend turning this tool off: the bot needs it to work well.",
-  "agente.promptEfectivoIntro": "This is the effective prompt \u2014 exactly what Claude receives.",
+  "agente.promptEfectivoIntro": "This is the effective prompt \u2014 exactly what the AI receives.",
   "agente.promptModoManual": "You're in manual mode: the text below is used exactly as it is.",
   "agente.promptModoAutomatico": "It's generated on its own from your business info. If you edit and save it, it freezes as a manual prompt and stops updating automatically.",
   "agente.toolsAfectaTodosCanales": "Turning tools on or off here affects every channel.",
@@ -2212,7 +2237,7 @@ const EN: Record<ClaveI18n, string> = {
   "overview.ultimas24h": "last 24 hours",
   "overview.conversacionesDistintasHoy": "separate conversations today",
   "overview.nuevosHoy": "new today",
-  "overview.costoPie": "{n} messages · Claude · 30 days",
+  "overview.costoPie": "{n} messages · 30 days",
   "overview.saludDelBot": "Bot health",
   "overview.verTickets": "view tickets",
   "overview.ticketsAbiertos": "{n} open tickets",
@@ -2637,6 +2662,7 @@ const PT_BR: Record<ClaveI18n, string> = {
   "stats.mensajesPorDia": "📈 Mensagens por dia",
   "comun.sesionActiva": "sess\u00e3o ativa",
   "agente.queCerebro": "Qual c\u00e9rebro seu bot usa:",
+  "inbox.ventanaCerrada": "Não enviado: este cliente não escreve há mais de 24 horas e o WhatsApp só aceita um modelo aprovado. Envie pelo app ou por Difusão.",
   "inbox.escribeMensajePrimero": "Escreva uma mensagem primeiro.",
   "inbox.conversacionNoEncontrada": "\u2717 Conversa n\u00e3o encontrada.",
   "twilio.waConvMarketing": "WhatsApp \u00b7 marketing (Meta)",
@@ -2674,6 +2700,8 @@ const PT_BR: Record<ClaveI18n, string> = {
   "leads.sinNombre": "(sem nome)",
   "leads.colContacto": "Contato",
   "leads.colResumen": "Resumo \u00b7 clique para expandir",
+  "leads.csvHora": "Hora",
+  "leads.csvResumen": "Resumo",
   "leads.colEstado": "Status",
   "leads.verConversacion": "Ver conversa completa",
   "leads.sinConversacion": "Sem conversa vinculada",
@@ -3051,7 +3079,7 @@ const PT_BR: Record<ClaveI18n, string> = {
   "costs.guardar": "Salvar",
   "costs.totalEsteMes": "Total deste m\u00eas",
   "costs.iaMasTwilio": "IA + Twilio",
-  "costs.tarjetaIa": "\ud83e\udde0 IA (Claude)",
+  "costs.tarjetaIa": "\ud83e\udde0 IA",
   "costs.hoy": "hoje",
   "costs.conversaciones": "conversas",
   "costs.twilioNoDisponible": "Twilio indispon\u00edvel",
@@ -3132,6 +3160,9 @@ const PT_BR: Record<ClaveI18n, string> = {
   "config.superPlantillaAyuda": "SID do seu template HSM aprovado para reengajar no WhatsApp fora das 24h. No Telegram n\u00e3o precisa.",
   "config.superAutomaticosTitulo": "Tamb\u00e9m ativos \u00b7 autom\u00e1ticos (sem liga/desliga)",
   "config.superAutomaticosAyuda": "Esses rodam sozinhos no Pro; aqui voc\u00ea v\u00ea o status real deles.",
+  "config.superBlindajeFraseLabel": "O que o bot diz quando freia um dado inventado",
+  "config.superBlindajeFraseAyuda": "Substitui só a frase sem respaldo. Deixe vazio para usar a padrão, no idioma do cliente.",
+  "config.superBlindajeFrasePlaceholder": "Vou confirmar isso e já te respondo.",
   "config.superBlindaje": "\ud83d\udee1\ufe0f Blindagem anti-inven\u00e7\u00e3o",
   "config.superBlindajeOk": "Verifica cada resposta antes de enviar",
   "config.superBlindajeOff": "Desligado (blindaje_enabled = off)",
@@ -3215,6 +3246,12 @@ const PT_BR: Record<ClaveI18n, string> = {
   "control.estadoActivoDesc": "O bot responde aos seus clientes.",
   "control.estadoPausa": "Em pausa",
   "control.estadoPausaDesc": "O bot n\u00e3o responde (\u00fatil nas f\u00e9rias).",
+  "control.avisosTitulo": "Avisos no seu telefone",
+  "control.avisosAyuda": "Quando o app Forja Inbox avisa que um cliente escreveu. Tickets e clientes prontos para comprar sempre avisam.",
+  "control.avisosPausa": "Só quando você atende",
+  "control.avisosPausaDesc": "Avisa quando o bot está calado nesse chat.",
+  "control.avisosTodos": "Todas as mensagens",
+  "control.avisosTodosDesc": "Avisa mesmo que o bot já esteja respondendo.",
   "control.takeoverTitulo": "Quando voc\u00ea assume",
   "control.takeoverAyuda": "Quanto tempo o bot fica calado nesse chat depois que voc\u00ea entra (responde ou pausa). Voc\u00ea sempre pode retom\u00e1-lo antes pelo bot\u00e3o.",
   "control.takeover1h": "1 hora",
@@ -3287,7 +3324,7 @@ const PT_BR: Record<ClaveI18n, string> = {
   "agente.memoriaExplicacion": "O bot lembra as <b class=\"text-cream\">\u00faltimas 20 mensagens</b> de cada conversa (salvas no banco D1). Mensagens com mais de 90 dias s\u00e3o apagadas automaticamente toda noite.",
   "agente.alcanceGeneral": "Vis\u00e3o <b class=\"text-cream\">Geral</b>: ligar/desligar aqui afeta todos os canais.",
   "agente.avisoToolCritica": "N\u00e3o recomendamos desligar esta tool: o bot precisa dela para funcionar bem.",
-  "agente.promptEfectivoIntro": "Este \u00e9 o prompt efetivo \u2014 exatamente o que o Claude recebe.",
+  "agente.promptEfectivoIntro": "Este \u00e9 o prompt efetivo \u2014 exatamente o que a IA recebe.",
   "agente.promptModoManual": "Voc\u00ea est\u00e1 no modo manual: o texto abaixo \u00e9 usado exatamente como est\u00e1.",
   "agente.promptModoAutomatico": "Ele \u00e9 gerado sozinho com as informa\u00e7\u00f5es do neg\u00f3cio. Se voc\u00ea editar e salvar, ele congela como prompt manual e para de se atualizar sozinho.",
   "agente.toolsAfectaTodosCanales": "Ligar/desligar aqui afeta todos os canais.",
@@ -3399,7 +3436,7 @@ const PT_BR: Record<ClaveI18n, string> = {
   "overview.ultimas24h": "\u00faltimas 24 horas",
   "overview.conversacionesDistintasHoy": "conversas distintas hoje",
   "overview.nuevosHoy": "novos hoje",
-  "overview.costoPie": "{n} mensagens \u00b7 Claude \u00b7 30 dias",
+  "overview.costoPie": "{n} mensagens \u00b7 30 dias",
   "overview.saludDelBot": "Sa\u00fade do bot",
   "overview.verTickets": "ver tickets",
   "overview.ticketsAbiertos": "{n} tickets abertos",
@@ -3677,8 +3714,23 @@ export type Traductor = (clave: ClaveI18n) => string;
 
 /** Devuelve el `t` de esta petición. */
 export function traductor(env: Env): Traductor {
-  const dict = DICCIONARIOS[localePanel(env)];
-  return (clave) => dict[clave] ?? ES419[clave] ?? clave;
+  const locale = localePanel(env);
+  const dict = DICCIONARIOS[locale];
+  const texto: Traductor = (clave) => dict[clave] ?? ES419[clave] ?? clave;
+  return hidesForja(env) ? (clave) => sinMarcaForja(texto(clave), locale) : texto;
+}
+
+/** Con BRAND_HIDE_FORJA el cliente de la agencia no debe leer "Forja" ni la
+ *  herramienta con la que se instaló. Se limpia aquí, en un solo punto, para que
+ *  un texto nuevo no vuelva a filtrar la marca. */
+function sinMarcaForja(texto: string, locale: string): string {
+  const agente = locale === "en" ? "your AI agent" : locale === "pt-BR" ? "seu agente de IA" : "tu agente de IA";
+  return texto
+    .replace(/ \(Claude Code\)/g, "")
+    .replace(/Claude Code/g, agente)
+    .replace(/ Forja Inbox/g, "")
+    .replace(/ (?:de|da|do) Forja\b(?! ?\+)/g, "")
+    .replace(/ Forja bot\b/g, " bot");
 }
 
 /** Para páginas sin `env` (login, errores): español latino. */

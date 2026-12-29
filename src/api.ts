@@ -332,7 +332,7 @@ apiApp.get("/report/latest", async (c) => {
   if (c.req.query("fresh") === "1") {
     const now = Date.now();
     const snap = reportSnapshot(await buildReport(c.env, now), now);
-    return c.json({ ok: true, report: snap, body_markdown: reportMarkdown(snap, c.env.BUSINESS_NAME) }, 200);
+    return c.json({ ok: true, report: snap, body_markdown: reportMarkdown(snap, c.env) }, 200);
   }
 
   const raw = await new SettingsRepo(new Db(c.env.DB)).get(SETTING_KEYS.reportLastJson);
@@ -348,7 +348,7 @@ apiApp.get("/report/latest", async (c) => {
   // El markdown NO se persiste (sería el mismo texto dos veces en D1): se arma
   // desde el snapshot, que es todo lo que el renderer necesita.
   const snap = report as import("./owner/report/build").ReportSnapshot;
-  return c.json({ ok: true, report: snap, body_markdown: reportMarkdown(snap, c.env.BUSINESS_NAME) }, 200);
+  return c.json({ ok: true, report: snap, body_markdown: reportMarkdown(snap, c.env) }, 200);
 });
 
 // POST /api/tier {tier:"pro"|"free"} → el control plane sube/baja el tier en

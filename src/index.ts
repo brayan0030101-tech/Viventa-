@@ -8,9 +8,9 @@ import { telegramAdapter } from "./channels/telegram";
 import { webAdapter } from "./channels/web";
 import { demoPage, demoPoll, demoEnabled, demoTurnsUsed, demoOverLimit } from "./demo";
 import { manychatAdapter } from "./channels/manychat";
-import { twilioAdapter } from "./channels/twilio";
+import { twilioAdapter, twilioSignature } from "./channels/twilio";
 import { parseMetaEvents, verifyMetaSignature, metaProfileName } from "./channels/meta";
-import { parseWhatsAppEvents, serveWhatsAppMedia } from "./channels/whatsapp";
+import { parseWhatsAppEvents, parseWhatsAppStatuses, serveWhatsAppMedia } from "./channels/whatsapp";
 import { serveOutboundMedia } from "./media/outbound";
 import { parseKapsoEvents, verifyKapsoSignature, kapsoOwnerTakeover, normalizeKapsoEvents } from "./channels/kapso";
 import { parseZernioEvents, verifyZernioSignature, normalizeZernioEvents, rememberZernioCtx } from "./channels/zernio";
@@ -28,7 +28,7 @@ import { applyTier } from "./tier";
 import { applyBranding } from "./admin/branding";
 import { isOwner, handleOwnerMessage } from "./owner/handler";
 import { purgeOldMessages, purgeOldMedia, purgeOldTestChats } from "./crons/purgeOldMessages";
-import { reindexFixtures } from "./kb/reindex";
+import { reindexFixtures, VectorizeDimensionError } from "./kb/reindex";
 import { widgetJs, widgetPreflight, webPoll, webSend } from "./web/rutas";
 import { analyzeConversations } from "./insights/analyzer";
 import { Db } from "./db/client";
@@ -39,7 +39,9 @@ import { saveCapture, isLearnMode } from "./learn/mapping";
 import { renderShow } from "./show";
 import { salesVariantFor } from "./tools/masterclass";
 import { costOfUsage } from "./pricing";
-import { tokensMatch } from "./http-auth";
+import { tokensMatch, manychatWebhookAllowed, telegramWebhookAllowed } from "./http-auth";
+import { purgeSeen } from "./db/dedup";
+import { applyWhatsAppStatuses, purgeDeliveries } from "./db/deliveries";
 import { apiApp } from "./api";
 import { persistSelfOrigin } from "./lib/self-origin";
 
@@ -266,16 +268,20 @@ async function ingestOne(env: Env, msg: IncomingMessage): Promise<boolean> {
   }
 }
 
+/** Entrega todos los del lote aunque uno falle. false = hay que pedir reenvío. */
+async function ingestAll(env: Env, msgs: IncomingMessage[]): Promise<boolean> {
+  let ok = true;
+  for (const msg of msgs) {
+    if (!(await ingestOne(env, msg))) ok = false;
+  }
+  return ok;
+}
+
 async function routeToAgent(c: { req: { raw: Request }; env: Env; text: (t: string, s: number) => Response }, adapter: ChannelAdapter) {
   try {
     const env = c.env;
     const msg = await adapter.parseIncoming(c.req.raw, env);
-    const stub = agentStub(env, msg.channel, msg.channelUserId);
-    // Call the agent directly via RPC. Do NOT use stub.fetch(): the `agents` SDK
-    // intercepts the Durable Object fetch and expects partyserver namespace/room
-    // headers, so an ad-hoc fetch to /ingest fails to connect. RPC invokes the
-    // method directly — it buffers the message and schedules the alarm.
-    await stub.ingest(msg);
+    if (!(await ingestOne(env, msg))) return c.text("retry", 500);
     // Twilio treats the webhook's HTTP body as a reply to send. The real reply
     // is delivered asynchronously via the REST API, so ack with empty TwiML
     // (`<Response></Response>`) to tell Twilio to send nothing. Other channels
@@ -292,7 +298,8 @@ async function routeToAgent(c: { req: { raw: Request }; env: Env; text: (t: stri
     // canal NO lo reintente en loop. Solo los errores REALES devuelven 500.
     if (e instanceof IgnoredUpdate) return c.text("ignored", 200);
     console.error("webhook error:", e);
-    return c.text(`err: ${e?.message ?? e}`, 500);
+    // Sin el detalle: puede traer una URL con el token del bot.
+    return c.text("error", 500);
   }
 }
 
@@ -325,8 +332,8 @@ app.get("/web/poll", (c) => webPoll(c));
 // from.id — quemando la llave de IA del dueño o pausando a un cliente real.
 // Se exige solo si el secret existe, para no romper bots registrados sin él.
 app.post("/webhooks/telegram", (c) => {
-  const esperado = c.env.TELEGRAM_WEBHOOK_SECRET;
-  if (esperado && c.req.header("X-Telegram-Bot-Api-Secret-Token") !== esperado) {
+  if (!telegramWebhookAllowed(c.req.raw, c.env)) {
+    console.warn("telegram webhook rechazado: el secret_token no coincide con TELEGRAM_WEBHOOK_SECRET");
     return c.text("forbidden", 403);
   }
   return (async () => {
@@ -352,11 +359,29 @@ app.post("/webhooks/telegram", (c) => {
     return routeToAgent(c, telegramAdapter);
   })();
 });
-app.post("/webhooks/manychat", (c) => routeToAgent(c, manychatAdapter));
+// ManyChat: se exige X-Api-Key solo si existe MANYCHAT_WEBHOOK_SECRET, para no
+// romper bots ya conectados.
+app.post("/webhooks/manychat", (c) => {
+  if (!manychatWebhookAllowed(c.req.raw, c.env)) {
+    console.warn("manychat webhook rechazado: X-Api-Key ausente o distinto");
+    return c.text("unauthorized", 401);
+  }
+  return routeToAgent(c, manychatAdapter);
+});
 // WhatsApp (Twilio): si el mensaje viene del DUEÑO (su número) → agente-dueño
 // en Grok (arma embudos); si no → bot de clientes (Claude). El body se lee UNA
 // vez; ack con TwiML vacío para que Twilio no reenvíe el cuerpo como mensaje.
 app.post("/webhooks/twilio", async (c) => {
+  // Twilio firma cada webhook con el Auth Token que el bot ya usa para enviar.
+  // Aquí importa doble: sin firma, cualquiera puede hacerse pasar por el dueño.
+  if (c.env.TWILIO_AUTH_TOKEN && c.env.TWILIO_VALIDATE_SIGNATURE !== "off") {
+    const params = new URLSearchParams(await c.req.raw.clone().text());
+    const expected = await twilioSignature(c.req.url, params, c.env.TWILIO_AUTH_TOKEN);
+    if (!tokensMatch(c.req.header("X-Twilio-Signature") ?? "", expected)) {
+      console.warn("twilio webhook rechazado: la firma no coincide (¿TWILIO_AUTH_TOKEN viejo o un proxy que cambia la URL?)");
+      return c.text("forbidden", 403);
+    }
+  }
   let msg;
   try {
     msg = await twilioAdapter.parseIncoming(c.req.raw, c.env);
@@ -370,7 +395,7 @@ app.post("/webhooks/twilio", async (c) => {
   if (c.env.OWNER_AGENT !== "off" && isOwner(msg.channelUserId, c.env.OWNER_WA_NUMBER)) {
     await handleOwnerMessage(msg, c.env).catch((e) => console.error("owner agent:", e));
   } else {
-    await agentStub(c.env, msg.channel, msg.channelUserId).ingest(msg).catch((e) => console.error("ingest:", e));
+    await ingestAll(c.env, [msg]);
   }
   return new Response("<Response></Response>", { status: 200, headers: { "Content-Type": "text/xml" } });
 });
@@ -394,6 +419,7 @@ app.get("/webhooks/meta", (c) => {
 // (varias páginas/usuarios): rutea cada uno a su Durable Object. Responde 200
 // rápido para que Meta no reintente.
 app.post("/webhooks/meta", async (c) => {
+  let ok = true;
   const raw = await c.req.text();
   const sig = c.req.header("x-hub-signature-256");
   // Messenger (app de Facebook) e Instagram (IG Login) pueden firmar con App
@@ -431,7 +457,7 @@ app.post("/webhooks/meta", async (c) => {
     if (msg.channel === "instagram" && !msg.displayName) {
       msg.displayName = await metaProfileName(c.env, msg.channelUserId);
     }
-    await ingestOne(c.env, msg); // dedup + catch → nunca tumba el 200 a Meta
+    ok = (await ingestAll(c.env, [msg])) && ok;
   }
   // Embudo de comentarios (feature personal): comentarios → DM con botón, y el
   // clic del botón → recurso. Los errores se logean pero no tumban el 200 a Meta.
@@ -441,6 +467,9 @@ app.post("/webhooks/meta", async (c) => {
   for (const pb of parseMetaPostbacks(body as any)) {
     await handlePostback(pb, c.env).catch((e) => console.error("postback:", e));
   }
+  // Un mensaje que no se pudo entregar → 500: el canal reenvía el lote y el
+  // dedup descarta los que sí entraron.
+  if (!ok) return c.text("retry", 500);
   return c.text("EVENT_RECEIVED", 200);
 });
 
@@ -461,6 +490,7 @@ app.get("/webhooks/whatsapp", (c) => {
 // POST = mensajes entrantes. Firma X-Hub-Signature-256 con el App Secret de
 // WhatsApp (o el de Meta si comparten app). Un POST puede traer varios mensajes.
 app.post("/webhooks/whatsapp", async (c) => {
+  let ok = true;
   const raw = await c.req.text();
   const sig = c.req.header("x-hub-signature-256");
   const secret = c.env.WHATSAPP_APP_SECRET || c.env.META_APP_SECRET;
@@ -472,10 +502,17 @@ app.post("/webhooks/whatsapp", async (c) => {
   } catch {
     return c.text("bad json", 400);
   }
+  // Recibos (enviado, entregado, leído, rechazado). Best-effort: jamás frenan un mensaje.
+  await applyWhatsAppStatuses(new Db(c.env.DB), parseWhatsAppStatuses(body as any)).catch((e) =>
+    console.error("whatsapp statuses:", e instanceof Error ? e.message : e),
+  );
   const origin = c.env.DASHBOARD_BASE_URL || new URL(c.req.url).origin;
   for (const msg of await parseWhatsAppEvents(body as any, c.env, origin)) {
-    await ingestOne(c.env, msg); // dedup + catch → nunca tumba el 200 a WhatsApp
+    ok = (await ingestAll(c.env, [msg])) && ok;
   }
+  // Un mensaje que no se pudo entregar → 500: el canal reenvía el lote y el
+  // dedup descarta los que sí entraron.
+  if (!ok) return c.text("retry", 500);
   return c.text("EVENT_RECEIVED", 200);
 });
 
@@ -498,6 +535,7 @@ app.get("/media-out/:id", (c) =>
 // valida contra los bytes crudos (fail-closed). Debe responder 200 en <10 s o
 // Kapso reintenta (10/40/90 s).
 app.post("/webhooks/kapso", async (c) => {
+  let ok = true;
   const raw = await c.req.text();
   const sig = c.req.header("x-webhook-signature");
   const valid = await verifyKapsoSignature(raw, sig, c.env.KAPSO_WEBHOOK_SECRET);
@@ -524,9 +562,12 @@ app.post("/webhooks/kapso", async (c) => {
     }
     // Mensaje ENTRANTE del cliente → al pipeline (dedup + buffer del DO).
     for (const msg of await parseKapsoEvents(ev, c.env)) {
-      await ingestOne(c.env, msg); // dedup + catch → nunca tumba el 200 a Kapso
+      ok = (await ingestAll(c.env, [msg])) && ok;
     }
   }
+  // Un mensaje que no se pudo entregar → 500: el canal reenvía el lote y el
+  // dedup descarta los que sí entraron.
+  if (!ok) return c.text("retry", 500);
   return c.text("ok", 200);
 });
 
@@ -535,6 +576,7 @@ app.post("/webhooks/kapso", async (c) => {
 // Guarda el contexto de envío (conversationId + accountId, por persona) al
 // recibir, para poder responder por el inbox de Zernio.
 app.post("/webhooks/zernio", async (c) => {
+  let ok = true;
   const raw = await c.req.text();
   const sig = c.req.header("x-zernio-signature") ?? c.req.header("x-late-signature");
   const valid = await verifyZernioSignature(raw, sig, c.env.ZERNIO_WEBHOOK_SECRET);
@@ -545,7 +587,6 @@ app.post("/webhooks/zernio", async (c) => {
   } catch {
     return c.text("bad json", 400);
   }
-  let fallo = false;
   for (const ev of normalizeZernioEvents(body)) {
     if (ev?.event !== "message.received") continue; // message.sent/otros → 200 sin procesar
     const convId = ev.message?.conversationId;
@@ -554,10 +595,13 @@ app.post("/webhooks/zernio", async (c) => {
     if (convId && acctId && userId)
       await rememberZernioCtx(c.env, userId, convId, acctId, ev.message?.platform);
     for (const msg of parseZernioEvents(ev)) {
-      if (!(await ingestOne(c.env, msg))) fallo = true; // no se pudo entregar al agente: 500 para que Zernio reintente
+      ok = (await ingestAll(c.env, [msg])) && ok;
     }
   }
-  return fallo ? c.text("retry", 500) : c.text("ok", 200);
+  // Un mensaje que no se pudo entregar → 500: el canal reenvía el lote y el
+  // dedup descarta los que sí entraron.
+  if (!ok) return c.text("retry", 500);
+  return c.text("ok", 200);
 });
 
 // --- WhatsApp por YCLOUD (BSP oficial, con COEXISTENCIA) ---------------------
@@ -580,6 +624,7 @@ app.post("/webhooks/fathom", async (c) => {
 });
 
 app.post("/webhooks/ycloud", async (c) => {
+  let ok = true;
   const raw = await c.req.text();
   const sig = c.req.header("ycloud-signature");
   const valid = await verifyYCloudSignature(raw, sig, c.env.YCLOUD_WEBHOOK_SECRET);
@@ -591,7 +636,6 @@ app.post("/webhooks/ycloud", async (c) => {
     return c.text("bad json", 400);
   }
   const origin = c.env.DASHBOARD_BASE_URL || new URL(c.req.url).origin;
-  let fallo = false;
   for (const ev of normalizeYCloudEvents(body)) {
     // COEXISTENCIA: el dueño respondió desde su app (whatsapp.smb.message.echoes) →
     // pausamos esa conversación (takeover). El resto de eventos entrantes van al pipeline.
@@ -609,10 +653,13 @@ app.post("/webhooks/ycloud", async (c) => {
       console.error("bitácora entrante:", e);
     }
     for (const msg of parsed) {
-      if (!(await ingestOne(c.env, msg))) fallo = true; // no se pudo entregar al agente: 500 para que YCloud reintente
+      ok = (await ingestAll(c.env, [msg])) && ok;
     }
   }
-  return fallo ? c.text("retry", 500) : c.text("ok", 200);
+  // Un mensaje que no se pudo entregar → 500: el canal reenvía el lote y el
+  // dedup descarta los que sí entraron.
+  if (!ok) return c.text("retry", 500);
+  return c.text("ok", 200);
 });
 
 // Proxy FIRMADO del media entrante de YCloud (audio/imagen). Hace el media
@@ -761,8 +808,15 @@ app.post("/kb/reindex", async (c) => {
   if (!expected || !tokensMatch(provided, expected)) {
     return c.json({ ok: false, error: "unauthorized" }, 401);
   }
-  const r = await reindexFixtures(c.env);
-  return c.json({ ok: true, indexed: r.indexed, removed: r.removed }, 200);
+  try {
+    const r = await reindexFixtures(c.env);
+    return c.json({ ok: true, indexed: r.indexed, removed: r.removed }, 200);
+  } catch (e) {
+    if (e instanceof VectorizeDimensionError) {
+      return c.json({ ok: false, error: "dimension_mismatch", message: e.message }, 400);
+    }
+    throw e;
+  }
 });
 
 app.notFound((c) => c.text("not found", 404));
@@ -925,6 +979,10 @@ export default {
     const { runReengage } = await import("./followup/reengage");
     await runReengage(env).catch((e) => console.error("reengage:", e));
 
+    // Clientes que escribieron durante una toma de control y nadie contestó.
+    const { avisarPausasOlvidadas } = await import("./followup/pausaOlvidada");
+    await avisarPausasOlvidadas(env).catch((e) => console.error("pausaOlvidada:", e));
+
     // Watchdog: si el bot está fallando en cadena (3+ "Algo falló" en 30 min),
     // avisa al dueño por su canal de handoff. Throttle 6h. Lo ÚNICO que debe
     // despertarlo en la noche.
@@ -965,6 +1023,8 @@ export default {
 
     // Daily cron (wrangler.toml: "0 3 * * *") — purge messages older than 90 days.
     await purgeOldMessages(env);
+    await purgeSeen(new Db(env.DB));
+    await purgeDeliveries(new Db(env.DB));
     // …y sus archivos: la fuga era real (los mensajes se borraban, las filas de
     // `media` y los objetos de R2 no). Lotes chicos y best-effort — ninguna de
     // las dos debe tumbar los trabajos nocturnos que siguen.

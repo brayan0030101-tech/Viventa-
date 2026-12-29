@@ -9,6 +9,9 @@ import {
 } from "../../src/integrations/calcom";
 import type { Env } from "../../src/env";
 
+// Las pruebas de Forja asumen un negocio sin zona propia; la de Viventa (member/config) no debe cambiar los valores por defecto.
+vi.mock("../../member/config.local", () => ({ memberConfig: {} }));
+
 const env = (over: Partial<Env> = {}) => ({ ...over }) as unknown as Env;
 
 afterEach(() => vi.restoreAllMocks());
@@ -195,5 +198,16 @@ describe("días bloqueados (viventa_dias_bloqueados)", () => {
     expect(r.ok && r.slots).toHaveLength(1);
     const sinDb = await getAvailableSlots(env({ CALCOM_API_KEY: "cal_x" }), 1, "2026-10-15", "Europe/Madrid");
     expect(sinDb.ok && sinDb.slots).toHaveLength(1);
+  });
+});
+
+describe("cancelBooking — siempre manda motivo (ticket A6DBF0)", () => {
+  it.each([[undefined, "Cancelada por el cliente desde el chat"], ["Se enfermó", "Se enfermó"]])("%s", async (motivo, esperado) => {
+    const { cancelBooking } = await import("../../src/integrations/calcom");
+    const spy = vi.fn(async (_u: string, _i: RequestInit) => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", spy);
+    await cancelBooking({ CALCOM_API_KEY: "x" } as any, "uid1", motivo);
+    expect(JSON.parse(String(spy.mock.calls[0][1].body)).cancellationReason).toBe(esperado);
+    vi.unstubAllGlobals();
   });
 });

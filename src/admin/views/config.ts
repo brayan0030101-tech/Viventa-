@@ -12,6 +12,7 @@ import { stripeConfigured } from "../../integrations/stripe";
 import { handoffNotifyStatus } from "../../tools/handoffHuman";
 import { renderBusinessContext } from "../../businessContext";
 import { CURATED_MODELS } from "../../llm/provider";
+import { modeloVigente } from "../../llm/retirados";
 import {
   CONTROL_LIST,
   valueToLevel,
@@ -106,6 +107,14 @@ function textosControles(tr: Traductor): Record<string, TextosControl> {
         "0": { label: tr("control.takeoverManual"), desc: tr("control.takeoverManualDesc") },
       },
     },
+    [SETTING_KEYS.pushMessages]: {
+      titulo: tr("control.avisosTitulo"),
+      ayuda: tr("control.avisosAyuda"),
+      opciones: {
+        paused: { label: tr("control.avisosPausa"), desc: tr("control.avisosPausaDesc") },
+        all: { label: tr("control.avisosTodos"), desc: tr("control.avisosTodosDesc") },
+      },
+    },
   };
 }
 
@@ -191,7 +200,7 @@ function renderLlmSection(
   tr: Traductor,
 ): string {
   const provider = settings[SETTING_KEYS.llmProvider] ?? "";
-  const model = settings[SETTING_KEYS.llmModel] ?? "";
+  const model = modeloVigente(settings[SETTING_KEYS.llmModel] ?? "");
   const hasKey = (settings[SETTING_KEYS.llmApiKey] ?? "").trim() !== "";
   const keyTail = hasKey ? (settings[SETTING_KEYS.llmApiKey] ?? "").trim().slice(-4) : "";
 
@@ -437,6 +446,13 @@ function renderSuperpoderesSection(env: Env, settings: Record<string, string>): 
         help: esc(tr("config.superPlantillaAyuda")),
         value: settings[SETTING_KEYS.reengageTemplateSid] ?? "",
         placeholder: "HX…",
+      })}
+      ${renderTextField({
+        name: SETTING_KEYS.blindajeReply,
+        label: esc(tr("config.superBlindajeFraseLabel")),
+        help: esc(tr("config.superBlindajeFraseAyuda")),
+        value: settings[SETTING_KEYS.blindajeReply] ?? "",
+        placeholder: esc(tr("config.superBlindajeFrasePlaceholder")),
       })}
       ${renderSurveyMode(settings, tr)}
       ${renderReportFormat(settings, tr)}

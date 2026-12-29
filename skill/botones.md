@@ -1,6 +1,6 @@
 ---
 name: botones
-description: Botones tocables en las respuestas del bot (opt-in) — el bot ofrece hasta 3 opciones que el cliente toca en vez de escribir (confirmar cita, elegir servicio, sí/no). Funcionan en WhatsApp, Instagram, Messenger, Telegram y Zernio; en canales sin soporte salen como lista numerada. Actívalo con "/botones", "quiero botones en mi bot", "que el bot mande opciones tocables", "botones de respuesta rápida", "quick replies", "apaga los botones".
+description: Botones tocables en las respuestas del bot (opt-in) — el bot ofrece hasta 3 opciones que el cliente toca en vez de escribir (confirmar cita, elegir servicio, sí/no). Funcionan en WhatsApp (directo o por YCloud), Instagram, Messenger, Telegram y Zernio; en canales sin soporte salen como lista numerada. Actívalo con "/botones", "quiero botones en mi bot", "que el bot mande opciones tocables", "botones de respuesta rápida", "quick replies", "apaga los botones".
 ---
 
 # Botones tocables — opciones que el cliente toca, no escribe
@@ -95,5 +95,5 @@ Y si escribió reglas de botones en sus custom_instructions, quítalas también.
 - **Opt-in siempre**: nunca los prendas sin su sí explícito.
 - **Máx 3 opciones, títulos ≤20 caracteres** (límite de WhatsApp; el runtime
   recorta, pero mejor bien de una).
-- No prometas botones nativos en canales de fallback (Twilio/Kapso/YCloud/web).
+- No prometas botones nativos en canales de fallback (Twilio/Kapso/web).
 - Los botones no cambian frenos, tools ni escalación — es solo formato de salida.

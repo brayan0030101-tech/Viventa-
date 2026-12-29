@@ -4,6 +4,7 @@
  * rico (página/PDF), el email-safe y el texto. No manda nada (eso lo hace dailyReport).
  */
 import type { Env } from "../../env";
+import { panelTimeZone } from "../../admin/format";
 import { Db } from "../../db/client";
 import { SettingsRepo, SETTING_KEYS } from "../../db/settings";
 import { selfOrigin } from "../../lib/self-origin";
@@ -29,14 +30,14 @@ export interface BuiltReport {
   empty: boolean;
 }
 
-function dateLabel(now: number): string {
-  try {
-    return new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(
-      new Date(now),
-    );
-  } catch {
-    return new Date(now).toISOString().slice(0, 10);
-  }
+function dateLabel(now: number, env: Env): string {
+  return new Date(now).toLocaleDateString("es-MX", {
+    timeZone: panelTimeZone(env),
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 export async function buildReport(env: Env, now: number): Promise<BuiltReport> {
@@ -56,7 +57,7 @@ export async function buildReport(env: Env, now: number): Promise<BuiltReport> {
 
   const model: ReportModel = {
     businessName: env.BUSINESS_NAME,
-    dateLabel: dateLabel(now),
+    dateLabel: dateLabel(now, env),
     accent: (accent && accent.trim()) || DEFAULT_ACCENT,
     logoUrl: (logo && logo.trim()) || null,
     panelUrl: `${await selfOrigin(env)}/admin/report`,
@@ -128,10 +129,10 @@ function snapshotStats(s: ReportContext["stats"]): ReportSnapshotStats {
  * contenido que renderReportText, con marcas y sin el link a /admin/report: en
  * la app el reporte YA está abierto, y ese link exige pasar por el SSO.
  */
-export function reportMarkdown(snap: ReportSnapshot, businessName: string): string {
+export function reportMarkdown(snap: ReportSnapshot, env: Env): string {
   const s = snap.stats;
   const out = [
-    `**${businessName}** · ${dateLabel(snap.generated_at)}`,
+    `**${env.BUSINESS_NAME}** · ${dateLabel(snap.generated_at, env)}`,
     ``,
     snap.summary,
     ``,

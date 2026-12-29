@@ -11,6 +11,7 @@ import type { Env } from "./env";
 import { Db } from "./db/client";
 import { SettingsRepo } from "./db/settings";
 import { notifyOwner, createHandoffTicket } from "./tools/handoffHuman";
+import { LLM_FAILURE_REPLIES, LLM_FAILURE_LEGACY_PREFIX } from "./failureReply";
 import { dispatchMobilePush } from "./mobile-push";
 import { renderPush } from "./lib/push-templates";
 
@@ -31,8 +32,8 @@ export async function checkBotHealth(env: Env, now = Date.now()): Promise<Watchd
   const failures =
     (
       await db.first<{ n: number }>(
-        "SELECT COUNT(*) as n FROM messages WHERE role = 'assistant' AND content LIKE 'Algo falló%' AND created_at > ?",
-        [now - WINDOW_MS],
+        "SELECT COUNT(*) as n FROM messages WHERE role = 'assistant' AND (content IN (?, ?, ?) OR content LIKE ?) AND created_at > ?",
+        [LLM_FAILURE_REPLIES.es, LLM_FAILURE_REPLIES.en, LLM_FAILURE_REPLIES.pt, `${LLM_FAILURE_LEGACY_PREFIX}%`, now - WINDOW_MS],
       )
     )?.n ?? 0;
 

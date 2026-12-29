@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import type { Env } from "../env";
+import { resolveDateInput } from "../time/resolveDate";
 import { Db } from "../db/client";
 import { LeadsRepo } from "../db/leads";
 import { calcomConfigured, calcomTimeZone, resolveEventTypeId, getAvailableSlots, createBooking, cancelBooking } from "../integrations/calcom";
@@ -47,7 +48,9 @@ export async function buscarSlot(
   if (!eventTypeId) return undefined;
   const buscada = aHora24(hora);
   if (!buscada) return undefined;
-  const res = await getAvailableSlots(env, eventTypeId, fecha, calcomTimeZone(env));
+  const dia = resolveDateInput(fecha, { timeZone: calcomTimeZone(env) });
+  if (!dia.ok) return undefined;
+  const res = await getAvailableSlots(env, eventTypeId, dia.date, calcomTimeZone(env));
   if (!res.ok) return undefined;
   // Cal.com devuelve el start con la hora local de la zona pedida.
   return res.slots.find((s) => s.slice(11, 16) === buscada);
@@ -58,10 +61,10 @@ export function verDisponibilidadTool(env: Env, _getConversationId: () => string
     description:
       "Consulta los HORARIOS LIBRES reales en la agenda (Cal.com) para un servicio y un día. Úsala ANTES de agendar cuando el cliente ya eligió qué servicio quiere y para qué día, para ofrecerle horas que de verdad están disponibles. Devuelve una lista de horas con su startTime exacto — pásale ese startTime a agendarCita.",
     inputSchema: z.object({
-      fecha: z.string().describe("Día a consultar en formato YYYY-MM-DD (ej. '2026-07-20')"),
+      fecha: z.string().describe("Día a consultar: lo que dijo el cliente ('el próximo martes') o YYYY-MM-DD"),
       servicio: z.string().optional().describe("Servicio que quiere el cliente (para elegir el tipo de cita correcto)"),
     }),
-    execute: async ({ fecha, servicio }) => {
+    execute: async ({ fecha: pedida, servicio }) => {
       // Los cortes previos a la llamada también se loguean: sin esto eran un
       // punto ciego (la tool "corría" y no quedaba ni una línea del porqué).
       if (!calcomConfigured(env)) {
@@ -74,12 +77,15 @@ export function verDisponibilidadTool(env: Env, _getConversationId: () => string
         return { error: "no_event_type" as const };
       }
       const tz = calcomTimeZone(env);
+      const dia = resolveDateInput(pedida, { timeZone: tz });
+      if (!dia.ok) return { error: "fecha_no_entendida" as const, message: "Pregunta el día exacto al cliente y vuelve a consultar." };
+      const fecha = dia.date;
       const res = await getAvailableSlots(env, eventTypeId, fecha, tz);
       if (!res.ok) return { error: "calcom_failed" as const, reason: res.reason };
       // Cal.com devuelve el start con la hora local de la zona pedida; extraemos HH:MM.
       const slots = res.slots.slice(0, 12).map((start) => ({ hora: start.slice(11, 16), startTime: start }));
       if (!slots.length) return { fecha, slots: [], message: "No hay horarios libres ese día. Ofrece otra fecha." };
-      return { fecha, timeZone: tz, slots };
+      return { fecha, diaSemana: dia.weekday, timeZone: tz, slots };
     },
   });
 }

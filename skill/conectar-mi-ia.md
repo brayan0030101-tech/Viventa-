@@ -109,26 +109,25 @@ quiere fijar uno específico, estos son los curados (`CURATED_MODELS` en `src/ll
 
 | Modelo | Cuándo recomendarlo |
 |---|---|
-| `claude-haiku-4-5-20251001` | Claude rápido y barato — volumen alto, respuestas simples |
-| `claude-sonnet-5` | Claude — el mejor equilibrio calidad/costo (recomendado) |
-| `claude-sonnet-4-6` | Claude equilibrado (generación anterior) |
-| `claude-sonnet-4-5-20250929` | Claude equilibrado (generación anterior) |
-| `claude-opus-5` | Claude máxima inteligencia — casos complejos, poco volumen |
-| `claude-opus-4-6` | Claude muy capaz (generación anterior, mismo precio que Opus 5) |
-| `gpt-4o-mini` | OpenAI rápido y barato |
-| `gpt-4o` | OpenAI equilibrado |
-| `gpt-4.1-mini` | OpenAI rápido |
-| `gpt-4.1` | OpenAI más capaz |
-| `gemini-2.5-flash-lite` | Gemini el más rápido y barato — volumen alto |
-| `gemini-2.5-flash` | Gemini equilibrado y económico — 1M de contexto, buen tool-calling |
-| `gemini-2.5-pro` | Gemini máxima inteligencia |
-| `grok-4-fast-non-reasoning` | Grok rápido y barato |
-| `grok-3-mini` | Grok económico |
-| `grok-4` | Grok más capaz |
+| `claude-haiku-5-5` | Claude Haiku 5.5 — el más rápido y barato |
+| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 — rápido y barato |
+| `claude-sonnet-5-6` | Claude Sonnet 5.6 — el mejor equilibrio |
+| `claude-sonnet-5` | Claude Sonnet 5 — equilibrado |
+| `claude-sonnet-4-6` | Claude Sonnet 4.6 — equilibrado |
+| `claude-opus-5-6` | Claude Opus 5.6 — máxima inteligencia |
+| `claude-opus-5` | Claude Opus 5 — más capaz |
+| `claude-opus-4-6` | Claude Opus 4.6 — más capaz |
+| `gpt-6-luna` | GPT-6 Luna — rápido y barato |
+| `gpt-6.1-terra` | GPT-6.1 Terra — más capaz |
+| `grok-4.3` | Grok 4.3 — económico |
+| `grok-4.5` | Grok 4.5 — equilibrado |
+| `grok-4.7` | Grok 4.7 — más capaz |
+| `gemini-3.5-flash-lite` | Gemini 3.5 Flash-Lite — equilibrado y económico |
+| `gemini-3.8-flash` | Gemini 3.8 Flash — máxima inteligencia |
 
-Si el miembro quiere barato sin pensarlo: `claude-haiku-4-5-20251001`, `gpt-4o-mini` o
-`gemini-2.5-flash-lite` según el proveedor que eligió (Gemini suele ser el más barato de los
-cuatro).
+Si el miembro quiere barato sin pensarlo: `claude-haiku-5-5` o `gpt-6-luna`, según el proveedor
+que eligió. Si tiene guardado un modelo que el proveedor ya apagó (por ejemplo `gpt-4o`), el bot
+usa solo el reemplazo oficial.
 
 ## PASO 5 — VERIFICAR que de verdad quedó (no lo des por hecho)
 

@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import { Db } from "../db/client";
 import { SettingsRepo } from "../db/settings";
+import { businessTimeZone, DEFAULT_TZ } from "../time/resolveDate";
 
 // Cliente de Cal.com API v2 para los nichos de cita. Dos capacidades:
 //  - getAvailableSlots: horarios reales libres de un event type en un día.
@@ -12,7 +13,7 @@ const CALCOM_API = "https://api.cal.com/v2";
 const SLOTS_VERSION = "2024-09-04";
 const BOOKINGS_VERSION = "2026-02-25";
 
-export const DEFAULT_TZ = "America/Mexico_City";
+export { DEFAULT_TZ };
 
 /** ¿El dueño ya conectó Cal.com? (API key + al menos un event type). */
 export function calcomConfigured(env: Env): boolean {
@@ -20,7 +21,7 @@ export function calcomConfigured(env: Env): boolean {
 }
 
 export function calcomTimeZone(env: Env): string {
-  return (env.CALCOM_TIMEZONE || "").trim() || DEFAULT_TZ;
+  return businessTimeZone(env);
 }
 
 /**
@@ -238,6 +239,7 @@ export async function createBooking(
  * Cancela una reserva. Cal.com cancela por `uid` (no por el id numérico) — por
  * eso createBooking lo devuelve y agendarCita lo persiste en el lead
  * (metadata.calBookingUid): sin uid, una cita creada hoy no se puede cancelar mañana.
+ * Siempre va un motivo: hay calendarios que lo exigen y sin él responden 400.
  */
 /**
  * Estado real de una reserva en Cal.com. «cancelada» = cancelada, rechazada o ya no existe (404): no se debe avisar al cliente de esa cita.
@@ -326,7 +328,7 @@ export async function cancelBooking(
         "cal-api-version": BOOKINGS_VERSION,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(reason ? { cancellationReason: reason } : {}),
+      body: JSON.stringify({ cancellationReason: reason?.trim() || "Cancelada por el cliente desde el chat" }),
     });
     if (!res.ok) {
       console.error(`[calcom] cancel http_${res.status} · uid=${uid} · ${(await res.text().catch(() => "")).slice(0, 300)}`);

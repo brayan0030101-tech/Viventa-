@@ -91,17 +91,19 @@ const HEAD_ASSETS = `
       theme: {
         extend: {
           colors: {
-            bg: "#141009",
-            panel: "#1d1710",
-            panel2: "#241c13",
-            raise: "#2b2116",
-            line: "#352a1d",
-            linelit: "#4c3a26",
+            // Variables y no hex fijos: así la marca blanca repinta estas clases
+            // sin !important, que además tapaba la opción seleccionada.
+            bg: "var(--bg)",
+            panel: "var(--panel)",
+            panel2: "var(--panel2)",
+            raise: "var(--raise)",
+            line: "var(--line)",
+            linelit: "var(--linelit)",
             accent: { DEFAULT: "var(--accent)", soft: "var(--accent-soft)" },
             accent2: "var(--accent-2)",
-            cream: "#efe7da",
-            muted: "#a1907b",
-            dim: "#726555",
+            cream: "var(--cream)",
+            muted: "var(--muted)",
+            dim: "var(--dim)",
             ok: "#7fb77e",
             info: "#7aa2d6",
             bad: "#d97a6a",
@@ -290,8 +292,14 @@ function navItemLocked(item: ItemResuelto): string {
 // El id y el href NO cambian (son load-bearing); solo la etiqueta y el ícono.
 // El nicho renombra "Leads" a algo suyo ("Pacientes", "Reservas") con una CLAVE
 // del diccionario, así el nav sigue el idioma del panel como todo lo demás.
-function applyNiche(item: Item, niche: NichePack | null, t: (k: ClaveI18n) => string): ItemResuelto {
+function applyNiche(item: Item, niche: NichePack | null, t: (k: ClaveI18n) => string, env?: Env): ItemResuelto {
   const label = t(item.labelKey);
+  // LEADS_LABEL: el nombre que el dueño quiere ver ("Citas", "Pedidos"…).
+  const propio = item.id === "leads" ? (env?.LEADS_LABEL ?? "").trim().slice(0, 24) : "";
+  if (propio) {
+    const seguro = propio.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+    return { ...item, label: seguro, icon: niche && niche.id !== "generico" ? niche.navIcon : item.icon };
+  }
   if (!niche || niche.id === "generico" || item.id !== "leads") return { ...item, label };
   return { ...item, label: t(niche.navLabelKey), icon: niche.navIcon };
 }
@@ -376,7 +384,7 @@ function sidebar(activeTab: string, pro: boolean, niche: NichePack | null, t: (k
     const labelColor = hasActive ? "var(--accent)" : "var(--dim)";
     const items = visibles
       .map((raw) => {
-        const i = applyNiche(raw, niche, t);
+        const i = applyNiche(raw, niche, t, env);
         return locked(i.id) ? navItemLocked(i) : navItem(i, i.id === activeTab);
       })
       .join("");
@@ -434,7 +442,7 @@ export function layout(opts: { title: string; activeTab: string; body: string; e
   // Sin env (páginas sueltas como el login) el panel cae a español latino.
   const t = opts.env ? traductor(opts.env) : (k: ClaveI18n) => traductorNeutro(k);
   const section = NAV.find((s) => s.items.some((i) => i.id === opts.activeTab)) ?? NAV[0];
-  const item = applyNiche(section.items.find((i) => i.id === opts.activeTab) ?? section.items[0], niche, t);
+  const item = applyNiche(section.items.find((i) => i.id === opts.activeTab) ?? section.items[0], niche, t, opts.env);
 
   return `<!DOCTYPE html>
 <html lang="${idiomaHtml(opts.env)}">
@@ -477,9 +485,9 @@ export function layout(opts: { title: string; activeTab: string; body: string; e
     d.peers.forEach(function(p){
       opts += '<option value="' + p.url.replace(/"/g,'&quot;') + '">' + p.name.replace(/</g,'&lt;') + '</option>';
     });
-    el.innerHTML = '<select onchange="if(this.value.indexOf(\'http\')===0)window.location=this.value" ' +
+    el.innerHTML = '<select onchange="if(this.value.indexOf(&#39;http&#39;)===0)window.location=this.value" ' +
       'style="background:rgba(20,16,9,.9);color:var(--fg,#e8e0cf);border:1px solid var(--line);border-radius:8px;' +
-      'padding:6px 10px;font-family:\'JetBrains Mono\',monospace;font-size:11px;letter-spacing:.04em;cursor:pointer" ' +
+      'padding:6px 10px;font-family:&#39;JetBrains Mono&#39;,monospace;font-size:11px;letter-spacing:.04em;cursor:pointer" ' +
       'title="Cambiar de proyecto">' + opts + '</select>';
   }).catch(function(){});
   </script>

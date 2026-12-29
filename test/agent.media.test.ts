@@ -21,9 +21,11 @@ vi.mock("agents", () => ({
     setState(s: any) {
       this.state = s;
     }
-    // Tagged-template stub: ingest() upserts into cf_agents_schedules via this.sql
-    sql(..._args: any[]) {
-      return undefined;
+    async listSchedules() {
+      return [];
+    }
+    async schedule(when: Date) {
+      await this.ctx.storage.setAlarm(when.getTime());
     }
   },
 }));
@@ -254,6 +256,10 @@ describe("SupportAgent.ingest — media (Task 6.3)", () => {
 });
 
 describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(PNG, { headers: { "content-type": "image/png" } })));
+  });
   beforeEach(() => {
     bustTierCache();
     vi.restoreAllMocks();
@@ -292,6 +298,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
     ];
 
     await agent.processBuffer();
+    await agent.turnChain;
     return streamTextMock.mock.calls[0][0].messages;
   }
 
@@ -304,7 +311,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
     const last = messages[messages.length - 1];
     expect(Array.isArray(last.content)).toBe(true);
     expect(last.content).toEqual([
-      { type: "image", image: new URL("https://example.com/pic.png") },
+      { type: "image", image: PNG, mediaType: "image/png" },
       { type: "text", text: "describe esto" },
     ]);
   });
@@ -327,6 +334,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
     agent.state.pendingMessages = [{ text: "y esta otra", receivedAt: Date.now() }];
 
     await agent.processBuffer();
+    await agent.turnChain;
     const messages = streamTextMock.mock.calls[0][0].messages;
     const historicos = messages.filter((m: any) => typeof m.content === "string" && m.role !== "system");
     for (const m of historicos) {
@@ -338,7 +346,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
     expect(historicos.some((m: any) => m.content === "Hola Luis, te recordamos tu cita.")).toBe(true);
     // El último turno conserva la imagen real.
     expect(messages[messages.length - 1].content).toEqual([
-      { type: "image", image: new URL("https://example.com/nueva.png") },
+      { type: "image", image: PNG, mediaType: "image/png" },
       { type: "text", text: "y esta otra" },
     ]);
   });
@@ -362,6 +370,9 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
     stubSettings({ llm_model: "claude-sonnet-5-5" });
     const { agent } = makeAgent({ tier: "pro" });
     agent.env.ANTHROPIC_EFFORT = "medium";
+    // Con Cal.com conectado (como en producción) el bot agenda y arranca en el modelo inteligente.
+    agent.env.CALCOM_API_KEY = "cal_x";
+    agent.env.CALCOM_EVENT_TYPE_ID = "1";
 
     streamTextMock.mockReset();
     streamTextMock
@@ -379,6 +390,8 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
     agent.state.pendingMessages = [{ text: "hola", receivedAt: Date.now() }];
 
     await agent.processBuffer();
+
+    await agent.turnChain;
 
     expect(streamTextMock).toHaveBeenCalledTimes(2);
     const [first, second] = streamTextMock.mock.calls.map((c) => c[0]);
@@ -415,6 +428,8 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
 
     await agent.processBuffer();
 
+    await agent.turnChain;
+
     const enviado = (sendReply.mock.calls as any[]).flatMap((c) => c[0].chunks).join(" ");
     expect(enviado).toBe(pregunta);
   });
@@ -439,6 +454,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
       const p = agent.processBuffer();
       await vi.runAllTimersAsync();
       await p;
+      await agent.turnChain;
 
       expect(registrarMock).toHaveBeenCalledTimes(1);
       expect(registrarMock.mock.calls[0][4]).toBe(false); // no es un reintento
@@ -469,6 +485,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
       const p = agent.processBuffer();
       await vi.runAllTimersAsync();
       await p;
+      await agent.turnChain;
 
       expect(handoffTicketMock).toHaveBeenCalledTimes(1);
     } finally {
@@ -529,6 +546,8 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
 
     await agent.processBuffer();
 
+    await agent.turnChain;
+
     const enviado = (sendReply.mock.calls as any[]).flatMap((c) => c[0].chunks).join(" ");
     expect(enviado).toBe(frase);
   });
@@ -554,6 +573,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
 
     agent.state.pendingMessages = [{ text: "hola", receivedAt: Date.now() }];
     await agent.processBuffer();
+    await agent.turnChain;
 
     const arg = streamTextMock.mock.calls[0][0];
     expect(Array.isArray(arg.system)).toBe(true);
@@ -589,6 +609,7 @@ describe("SupportAgent.alarm — multimodal last message (Task 6.3)", () => {
 
     agent.state.pendingMessages = [{ text: "hola", receivedAt: Date.now() }];
     await agent.processBuffer();
+    await agent.turnChain;
 
     const arg = streamTextMock.mock.calls[0][0];
     expect(arg.model).toEqual({ modelId: "claude-sonnet-5" });
@@ -609,10 +630,11 @@ describe("SupportAgent.ingest — bot_paused (settings)", () => {
     vi.restoreAllMocks();
   });
 
-  it("buffers the client message but does NOT arm the alarm when bot_paused=1", async () => {
+  it("records the client message in D1 (not in the buffer) and does NOT arm the alarm when bot_paused=1", async () => {
     stubSettings({ bot_paused: "1" });
     const { agent, storage } = makeAgent({ tier: "free" });
     stubConversations();
+    const append = vi.spyOn(MessagesRepo.prototype, "append").mockResolvedValue("m1");
 
     await agent.ingest({
       channel: "telegram",
@@ -620,9 +642,9 @@ describe("SupportAgent.ingest — bot_paused (settings)", () => {
       text: "hola, estoy pausado?",
     });
 
-    // Message is persisted in the buffer …
-    expect(agent.state.pendingMessages).toHaveLength(1);
-    expect(agent.state.pendingMessages[0].text).toBe("hola, estoy pausado?");
+    // Queda en el panel una sola vez: en el buffer se duplicaría al reanudar …
+    expect(append).toHaveBeenCalledWith("conv-1", "user", "hola, estoy pausado?");
+    expect(agent.state.pendingMessages).toHaveLength(0);
     // … but the bot stays silent: no alarm scheduled.
     expect(storage.setAlarm).not.toHaveBeenCalled();
   });

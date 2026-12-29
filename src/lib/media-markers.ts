@@ -46,9 +46,35 @@ export function isTemplateMessage(text: string): boolean {
   return TPL_RE.test(text);
 }
 
+const GALERIA_RE = /\[\[\s*media\s*:\s*(img|aud|vid)_[a-z0-9]+\s*(?:\|([^\]]*))?\]\]/gi;
+const BOTONES_RE = /\[\[\s*(?:botones|buttons)\s*:\s*([^\]]+)\]\]/gi;
+const GALERIA_ETIQUETA: Record<string, string> = { img: "📷 Foto", aud: "🎧 Audio", vid: "🎬 Video" };
+
+/** Lo que el bot mandó con [[media: …]] y [[botones: …]], en palabras. */
+function salidaEnTexto(text: string): string {
+  return text
+    .replace(GALERIA_RE, (_m, kind: string, caption?: string) =>
+      `${GALERIA_ETIQUETA[kind.toLowerCase()]}${caption?.trim() ? `: ${caption.trim()}` : ""}`)
+    .replace(BOTONES_RE, (_m, titles: string) => titles.split("|").map((t) => `[${t.trim()}]`).join(" "));
+}
+
+/**
+ * Texto para el panel web: ningún marcador interno, pero dice qué hubo. La foto
+ * del cliente no se pinta desde su enlace: caduca, y el texto lo escribe él.
+ */
+export function panelText(text: string): string {
+  return salidaEnTexto(text)
+    .replace("(imagen sin caption)", "")
+    .replace(TPL_RE, "")
+    .replace(IMAGE_URL_RE, "\n📷 Foto")
+    .replace(MEDIA_RE, "")
+    .replace(FILE_CAPTURA_RE, (_m, nombre: string) => `\n📎 ${nombre || "Archivo"}`)
+    .trim();
+}
+
 /** Texto sin ningún marcador — lo que ve la app. */
 export function stripMediaMarkers(text: string): string {
-  return text
+  return salidaEnTexto(text)
     .replace(TPL_RE, "")
     .replace(IMAGE_URL_RE, "")
     .replace(MEDIA_RE, "")

@@ -11,10 +11,8 @@ el CLI de GitHub. Él NO programa: **tú corres `gh`**. Habla en español claro,
 ## PASO 0 — Verifica `gh` (una sola vez)
 1. Corre `gh auth status`. Si NO está logueado, dile: *"Necesito conectar tu GitHub una vez.
    Escribe `! gh auth login` y sigue los pasos (se abre el navegador)."* Espera a que confirme.
-2. Identifica el repo oficial según la carpeta del proyecto (`santmun/horizontes-bot-starter`
-   o `santmun/horizontes-bot-template`) — si tienes duda, confírmalo con `git remote get-url origin`
-   (o `upstream` si el proyecto tiene un fork como remoto). Si el miembro no tiene acceso, dile
-   que lo pida en la comunidad.
+2. El repo oficial es **`santmun/forja`** (público). Todos los comandos de abajo van contra él
+   con `--repo santmun/forja`, aunque la carpeta del bot no tenga un remoto de git.
 
 ## Decide el modo
 - Quiere **reportar** algo (bug o idea) → **MODO ISSUE**.
@@ -28,7 +26,7 @@ Si no está claro, pregúntale.
    `feature_request.md` para idea) y **llénala** respetando sus secciones.
 3. Crea el issue:
    ```
-   gh issue create --repo <owner/repo> --title "[BUG] <resumen corto>" --body "<cuerpo llenado>"
+   gh issue create --repo santmun/forja --title "[BUG] <resumen corto>" --body "<cuerpo llenado>"
    ```
    (Para una idea usa el prefijo `[IDEA]`. Puedes añadir `--label bug` o `--label enhancement`;
    si `gh` se queja de que la etiqueta no existe, reintenta **sin** `--label`.)
@@ -45,14 +43,14 @@ Si no está claro, pregúntale.
 3. **LEE** `.github/PULL_REQUEST_TEMPLATE.md` y llénalo (qué cambia / por qué / cómo lo probaste /
    checklist). Abre el PR:
    ```
-   gh pr create --repo <owner/repo> --base main --title "<resumen>" --body "<plantilla llenada>"
+   gh pr create --repo santmun/forja --base main --title "<resumen>" --body "<plantilla llenada>"
    ```
    Si el miembro **no tiene permiso de push** (acceso de lectura), el push fallará. En ese caso
    crea un fork y abre el PR desde ahí:
    ```
-   gh repo fork <owner/repo> --clone=false --remote=true
+   gh repo fork santmun/forja --clone=false --remote=true
    git push -u origin fix/<algo-corto>      # origin ahora apunta a su fork
-   gh pr create --repo <owner/repo> --base main --head <su-usuario>:fix/<algo-corto> \
+   gh pr create --repo santmun/forja --base main --head <su-usuario>:fix/<algo-corto> \
      --title "<resumen>" --body "<plantilla llenada>"
    ```
 4. Dale el **link** del PR. Recuérdale: un maintainer lo revisa y lo mergea — **él no mergea**.

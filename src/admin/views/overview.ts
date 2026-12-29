@@ -1,8 +1,12 @@
 import type { Env } from "../../env";
+import { panelText } from "../../lib/media-markers";
+import { panelTimeZone, tzOffsetSeconds } from "../format";
+import { addDays, todayInTz } from "../../time/resolveDate";
 import { traductor, type Traductor } from "../i18n";
 import { Db } from "../../db/client";
 import { NOT_TEST_CONV, NOT_TEST_REF, NOT_TEST_REF_NULLABLE } from "../../db/testFilter";
 import { layout } from "./layout";
+import { hiddenTabs } from "../../config";
 import { costOfUsage, type ModelId } from "../../pricing";
 import { resolveAgentConfig, type AgentConfig } from "../../settings-loader";
 import { buildTools } from "../../tools";
@@ -56,6 +60,7 @@ export async function renderOverview(env: Env): Promise<string> {
   const tr = traductor(env);
   const db = new Db(env.DB);
   const niche = getNiche(env);
+  const tz = tzOffsetSeconds(env);
   const oneDay = Date.now() - 86_400_000;
   const sevenDays = Date.now() - 7 * 86_400_000;
   const thirtyDays = Date.now() - 30 * 86_400_000;
@@ -98,15 +103,15 @@ export async function renderOverview(env: Env): Promise<string> {
 
   // --- Actividad 7 días ---------------------------------------------------------
   const activityRows = await db.all<{ day: string; msgs: number }>(
-    `SELECT date(created_at / 1000, 'unixepoch') as day, COUNT(*) as msgs
+    `SELECT date(created_at / 1000 + ${tz}, 'unixepoch') as day, COUNT(*) as msgs
      FROM messages WHERE created_at > ? AND ${NOT_TEST_REF} GROUP BY day ORDER BY day ASC`,
     [sevenDays],
   );
+  const today = todayInTz(panelTimeZone(env));
   const activityByDay = new Map(activityRows.map((r) => [r.day, r.msgs]));
   const activityDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() - (6 - i) * 86_400_000);
-    const key = d.toISOString().slice(0, 10);
-    return { dow: d.getUTCDay(), msgs: activityByDay.get(key) ?? 0, isToday: i === 6 };
+    const key = addDays(today, i - 6);
+    return { dow: new Date(`${key}T00:00:00Z`).getUTCDay(), msgs: activityByDay.get(key) ?? 0, isToday: i === 6 };
   });
   const activityMax = Math.max(...activityDays.map((d) => d.msgs), 1);
 
@@ -209,7 +214,7 @@ export async function renderOverview(env: Env): Promise<string> {
         const label = c.display_name ?? c.channel_user_id ?? "—";
         const name = esc(label);
         const initials = initialsOf(label);
-        const preview = esc((c.last_msg ?? "").replace(/\s+/g, " ").slice(0, 60)) || "—";
+        const preview = esc(panelText(c.last_msg ?? "").replace(/\s+/g, " ").slice(0, 60)) || "—";
         const chanColor = c.channel === "twilio" || c.channel === "whatsapp" ? "var(--info)" : "var(--accent-2)";
         return `
         <a href="/admin/conversations?c=${encodeURIComponent(c.id)}" class="convrow flex items-center gap-3" style="padding:12px 18px;border-top:1px solid var(--line);cursor:pointer">
@@ -333,7 +338,7 @@ export async function renderOverview(env: Env): Promise<string> {
           <div class="text-[11px] text-dim mt-2">${esc(tr("overview.nuevosHoy"))}</div>
         </div>
 
-        <div class="card bg-panel border border-line p-4 relative overflow-hidden" style="animation-delay:.14s">
+        ${hiddenTabs(env).includes("costs") ? "" : `<div class="card bg-panel border border-line p-4 relative overflow-hidden" style="animation-delay:.14s">
           <div class="absolute top-3 right-3 text-[9.5px] tracking-[.2em] text-dim uppercase">04</div>
           <div class="flex items-center gap-2 text-muted">
             <i data-lucide="coins" width="15" height="15"></i>
@@ -341,7 +346,7 @@ export async function renderOverview(env: Env): Promise<string> {
           </div>
           <div class="glow font-display font-bold text-[38px] leading-none mt-3">$${totalCost.toFixed(2)}</div>
           <div class="text-[11px] text-dim mt-2">${esc(tr("overview.costoPie").replace("{n}", String(monthMsgs)))}</div>
-        </div>
+        </div>`}
       </section>
 
       <section class="card bg-panel border border-line p-[18px]" style="animation-delay:.18s">

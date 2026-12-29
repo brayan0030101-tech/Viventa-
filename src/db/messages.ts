@@ -31,6 +31,11 @@ export interface AppendOptions {
   createdAt?: number;
 }
 
+/** Los modelos rechazan bloques vacíos: un solo renglón en blanco mata la conversación. */
+export function usableHistory<T extends { content?: string | null }>(rows: T[]): T[] {
+  return rows.filter((m) => Boolean(m.content?.trim()));
+}
+
 export class MessagesRepo {
   constructor(private readonly db: Db) {}
 
@@ -67,16 +72,15 @@ export class MessagesRepo {
   }
 
   async lastN(conversationId: string, n: number): Promise<Message[]> {
+    // Dos mensajes pueden caer en el mismo milisegundo: rowid conserva el orden real.
     const rows = await this.db.all<Message>(
-      `SELECT * FROM (
-         SELECT * FROM messages
-         WHERE conversation_id = ?
-         ORDER BY created_at DESC
-         LIMIT ?
-       ) ORDER BY created_at ASC`,
+      `SELECT * FROM messages
+       WHERE conversation_id = ? AND TRIM(content) <> ''
+       ORDER BY created_at DESC, rowid DESC
+       LIMIT ?`,
       [conversationId, n],
     );
-    return rows;
+    return rows.reverse();
   }
 
   async purgeOlderThan(cutoffMs: number): Promise<number> {

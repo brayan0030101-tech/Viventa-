@@ -3,6 +3,7 @@
 // conversación. Los archivos se sirven tras el auth del panel (GET /admin/media/:id),
 // nunca públicos.
 import type { Env } from "../../env";
+import { fmtDateTime } from "../format";
 import { traductor } from "../i18n";
 import { Db } from "../../db/client";
 import { layout } from "./layout";
@@ -26,16 +27,7 @@ interface MediaRow {
 }
 
 function fechaCorta(env: Env, ts: number): string {
-  try {
-    return new Intl.DateTimeFormat(env.BOT_LANGUAGE || "es-MX", {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(ts));
-  } catch {
-    return new Date(ts).toISOString().slice(0, 16).replace("T", " ");
-  }
+  return fmtDateTime(ts, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }, env);
 }
 
 function card(env: Env, r: MediaRow): string {

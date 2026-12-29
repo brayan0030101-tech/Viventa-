@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chunkReply, dedupeRepeatedSentences } from "../../src/replies/chunker";
+import { stripMarkdown, chunkReply, dedupeRepeatedSentences } from "../../src/replies/chunker";
 
 describe("chunkReply", () => {
   it("returns single chunk for short text", () => {
@@ -91,5 +91,18 @@ describe("chunkReply — URLs", () => {
     );
     expect(chunks.some((c) => c.includes(url))).toBe(true);
     expect(chunks.join(" ")).toContain(url);
+  });
+});
+
+describe("listas y Markdown", () => {
+  it("no aplasta una lista al partir en burbujas", () => {
+    const lista = "Tenemos:\n1. Corte $200.\n2. Barba $150.\n3. Combo $300.";
+    expect(chunkReply(lista)).toEqual([lista]);
+    expect(chunkReply(`Hola.\n\nMira.\n\n${lista}\n\n¿Cuál te late?`)[2]).toBe(`${lista}\n\n¿Cuál te late?`);
+  });
+
+  it("un enlace en Markdown queda como texto y dirección", () => {
+    expect(stripMarkdown("[Agenda aquí](https://cal.com/a_b__c__d)")).toBe("Agenda aquí: https://cal.com/a_b__c__d");
+    expect(stripMarkdown("**Precio:** [[botones: Sí | No]]")).toBe("Precio: [[botones: Sí | No]]");
   });
 });

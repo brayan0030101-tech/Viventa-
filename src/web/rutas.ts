@@ -5,6 +5,7 @@
  */
 import type { Context } from "hono";
 import type { Env } from "../env";
+import { stripMediaMarkers } from "../lib/media-markers";
 import { Db } from "../db/client";
 import { widgetOpciones, widgetScript } from "./script";
 import {
@@ -139,9 +140,13 @@ export async function webPoll(c: Context<{ Bindings: Env }>) {
 
   const filas = await db.all<{ content: string; created_at: number }>(
     `SELECT content, created_at FROM messages
-      WHERE conversation_id = ? AND created_at > ? AND role = 'assistant'
+      WHERE conversation_id = ? AND created_at > ? AND role IN ('assistant','owner') AND TRIM(content) != ''
       ORDER BY created_at ASC LIMIT 20`,
     [conv.id, after],
   );
-  return c.json({ ok: true, messages: filas }, 200, cabeceras);
+  return c.json(
+    { ok: true, messages: filas.map((f) => ({ ...f, content: stripMediaMarkers(f.content) })) },
+    200,
+    cabeceras,
+  );
 }
