@@ -24,6 +24,8 @@ export const prioridadPorDefecto = (t: Temperatura, futuro = false): Prioridad =
 
 const DIA = 86_400_000;
 const H = 3_600_000;
+/** Cuánto sirve un borrador ya escrito. Antes 12 h: se reescribían solos dos veces al día sin novedades (gasto de IA). Se descarta antes si hay un mensaje nuevo en el chat. */
+const VIGENCIA_BORRADOR = 72 * H;
 
 export type Temperatura = "caliente" | "tibio" | "frio";
 export type Accion = "whatsapp" | "videollamada" | "mensaje" | "futuro" | "perdido" | "descartado";
@@ -477,7 +479,7 @@ export async function prepararBorrador(
   await asegurarTabla(db);
   if (!opts.forzar) {
     const g = await db.first<{ lead_id: string; creado: number; borrador: string; modelo: string }>("SELECT lead_id, creado, borrador, modelo FROM crm_seg_borrador WHERE tarea_id = ?", [tareaId]);
-    if (g && now - g.creado < 12 * H) {
+    if (g && now - g.creado < VIGENCIA_BORRADOR) {
       try {
         const viejo = JSON.parse(g.borrador) as Borrador;
         // Los borradores anteriores a «siguiente tarea» (14 oct 2026) se rehacen para que la traigan.
@@ -558,10 +560,12 @@ export async function cargarSeguimientos(env: Env, now = Date.now(), f?: FetchFn
   const cands = await candidatosPorIds(env, tareas.map((t) => t.leadId), f, now);
   const db = new Db(env.DB);
   await asegurarTabla(db);
-  const guardados = await db.all<{ tarea_id: string; borrador: string }>("SELECT tarea_id, borrador FROM crm_seg_borrador WHERE creado > ?", [now - 12 * H]);
+  const guardados = await db.all<{ tarea_id: string; borrador: string; creado: number }>("SELECT tarea_id, borrador, creado FROM crm_seg_borrador WHERE creado > ?", [now - VIGENCIA_BORRADOR]);
   const bor = new Map<string, Borrador>();
+  const creadoDe = new Map<string, number>();
   for (const g of guardados) {
     try {
+      creadoDe.set(g.tarea_id, g.creado);
       bor.set(g.tarea_id, JSON.parse(g.borrador) as Borrador);
     } catch {
       /* se ignora */
@@ -586,6 +590,15 @@ export async function cargarSeguimientos(env: Env, now = Date.now(), f?: FetchFn
         canal = "ycloud";
         convId = c.id;
         ventanaAbierta = !!c.ult && now - c.ult < 24 * H;
+      }
+    }
+    const hecho = creadoDe.get(t.id);
+    if (convId && hecho) {
+      const nuevo = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND role IN ('user','owner') AND created_at > ?", [convId, hecho]);
+      if (nuevo?.n) {
+        // Hubo conversación después de escribirlo: se descarta para que se rehaga con lo último.
+        bor.delete(t.id);
+        await db.run("DELETE FROM crm_seg_borrador WHERE tarea_id = ?", [t.id]);
       }
     }
     const crm = claves.map((k) => pr.get(k)).find(Boolean);

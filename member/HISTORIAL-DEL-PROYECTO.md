@@ -610,3 +610,7 @@
 - Fusión a tres bandas (original 1.0.77 / 1.0.78 / Viventa). Se mantienen las reglas de Maricela: silencio en vez de «algo falló», reintentos de IA, confirmación de videollamada, audios en español, nunca repetir «déjame confirmarlo», historial de 80 mensajes, tools propias.
 - De Forja llega: reintento de descargas de audio con 404, no alargar la pausa por echoes repetidos, fila de turnos sin cortarse a los 30 s (agents 0.37), modelos nuevos, recibos de WhatsApp Cloud (tablas nuevas, ya creadas en D1).
 - Zona horaria de member/config → Europe/Madrid. Pruebas: 2112 OK.
+
+## 2026-12-29 — Menos gasto en IA de fondo (sin tocar las respuestas al cliente)
+- 45,20 USD del 13 al 29 dic; 77 % en «insights». Los borradores de Seguimientos caducaban a las 12 h y el cron los reescribía dos veces al día: ahora sirven 72 h y se descartan si hay un mensaje nuevo (cliente o Maricela) en el chat.
+- El Analista (nocturno y panel) usa el modelo económico (Haiku) aunque en el panel esté elegido Sonnet para conversar.

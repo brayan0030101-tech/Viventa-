@@ -17,7 +17,8 @@ import { Db } from "../db/client";
 import { MessagesRepo } from "../db/messages";
 import { InsightsRepo, type UpsertInsightInput } from "../db/insights";
 import { CustomerFactsRepo } from "../db/facts";
-import { workModel } from "../llm/work-model";
+import { workModelFrom } from "../llm/work-model";
+import { loadLlmOverrides } from "../settings-loader";
 import { maybeAlertRisk } from "./alerts";
 import { maybeDispatchInsightPush } from "./pushAlerts";
 import type { Sentiment } from "../db/insights";
@@ -180,7 +181,8 @@ export async function analyzeConversations(
   let analyzed = 0;
   let errors = 0;
 
-  const llm = await workModel(env, "fast", "insights");
+  // El análisis es trabajo de fondo: usa el modelo económico aunque en el panel se haya elegido otro para conversar.
+  const llm = workModelFrom(env, "fast", { ...(await loadLlmOverrides(env)), model: "" }, "insights");
 
   for (const conv of pending) {
     try {

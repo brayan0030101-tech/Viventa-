@@ -192,6 +192,17 @@ describe("borrador de seguimiento", () => {
     expect(prompt).toContain("Cartagena");
     expect(prompt).not.toContain("soy Diana");
   });
+  it("el borrador sirve 3 días, y se descarta si hubo un mensaje nuevo en el chat", async () => {
+    await db.run("INSERT INTO conversations (id, channel, channel_user_id, display_name, started_at, last_message_at) VALUES (?,?,?,?,?,?)", ["ycloud:34600000009", "ycloud", "34600000009", "Diana", NOW - 1e6, NOW]);
+    await prepararBorrador(env, TAREA, { f: zoho as never }, NOW);
+    const luego = await prepararBorrador(env, TAREA, { f: zoho as never }, NOW + 40 * 3_600_000);
+    expect(luego.ok && luego.reutilizado).toBe(true);
+    const fila = async () => (await cargarSeguimientos(env, NOW + 3_600_000, zoho as never)).filas.find((x) => x.tarea.id === TAREA);
+    expect((await fila())?.borrador).toBeTruthy();
+    await db.run("INSERT INTO messages (id, conversation_id, role, content, created_at) VALUES (?,?,?,?,?)", ["m9", "ycloud:34600000009", "user", "Ya no me interesa", NOW + 1000]);
+    expect((await fila())?.borrador).toBeNull();
+    expect(await db.first("SELECT 1 FROM crm_seg_borrador WHERE tarea_id = ?", [TAREA])).toBeNull();
+  });
   it("si la IA falla devuelve un error claro y no guarda nada", async () => {
     generarMock.mockRejectedValueOnce(new Error("caída"));
     const r = await prepararBorrador(env, TAREA, { f: zoho as never }, NOW);
