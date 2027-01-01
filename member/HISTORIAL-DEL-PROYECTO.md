@@ -614,3 +614,7 @@
 ## 2026-12-29 — Menos gasto en IA de fondo (sin tocar las respuestas al cliente)
 - 45,20 USD del 13 al 29 dic; 77 % en «insights». Los borradores de Seguimientos caducaban a las 12 h y el cron los reescribía dos veces al día: ahora sirven 72 h y se descartan si hay un mensaje nuevo (cliente o Maricela) en el chat.
 - El Analista (nocturno y panel) usa el modelo económico (Haiku) aunque en el panel esté elegido Sonnet para conversar.
+
+## 2027-01-01 — Cotizaciones del bot: ViveHome cambió el buscador
+- El paso «Inmuebles» ya no tiene «Buscar proyecto…»; ahora es «Buscar por Departamento, Ciudad o Nombre del Proyecto» y tarda en dibujarse (se espera hasta 30 s). Ensayo real OK hasta «Configuración» (sin crear).
+- Nuevo `member/vivehome-ensayo.local.ts`: ajuste `vivehome_ensayo` = [{proyecto,valor}] → resultado en `vivehome_ensayo_resultado` (no crea cotización).

@@ -908,6 +908,8 @@ export default {
         await runFallosYCloud(env).catch((e) => console.error("fallosYCloud:", e));
       }
       {
+        const { runEnsayoViveHome } = await import("../member/vivehome-ensayo.local");
+        await runEnsayoViveHome(env).catch((e) => console.error("ensayoViveHome:", e));
         // Diagnóstico de solo lectura de Zoho (solo corre si el ajuste zoho_diag_pedir trae un id).
         const { runZohoDiag } = await import("../member/zoho-diag.local");
         await runZohoDiag(env).catch((e) => console.error("zohoDiag:", e));

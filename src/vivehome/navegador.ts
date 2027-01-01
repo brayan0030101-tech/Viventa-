@@ -174,8 +174,15 @@ const pesos = (n: number) => `$ ${n.toLocaleString("es-CO").replace(/,/g, ".")}`
 async function elegirInmueble(page: Pagina, item: { proyecto: string; valor: number }, i: number): Promise<void> {
   const paso = `inmueble ${item.proyecto}`;
   // Buscador «Buscar proyecto...» encima de las tarjetas.
-  const buscador = await page.$('input[placeholder^="Buscar proyecto"]');
-  if (!buscador) throw new ErrorPantalla(paso, "no aparece el buscador «Buscar proyecto…»");
+  // Blazor dibuja las tarjetas y el buscador un rato después de pasar al paso: se espera hasta 30 s (antes se miraba de inmediato).
+  // ViveHome cambió el buscador (ene 2027): ahora es «Buscar por Departamento, Ciudad o Nombre del Proyecto».
+  const SEL = 'input[placeholder*="Nombre del Proyecto"], input[placeholder^="Buscar proyecto"]';
+  await page.waitForSelector?.(SEL, { state: "visible", timeout: 30_000 }).catch(() => undefined);
+  const buscador = await page.$(SEL);
+  if (!buscador) {
+    const vistos = ((await page.$$eval("input", (els: any[]) => els.map((e) => e.placeholder).filter(Boolean)).catch(() => [])) as string[]).slice(0, 8);
+    throw new ErrorPantalla(paso, `no aparece el buscador «Buscar proyecto…» (campos en pantalla: ${vistos.join(" | ") || "ninguno"})`);
+  }
   await escribir(page, buscador, item.proyecto);
   await page.keyboard.press("Enter");
   await espera(page, 3500);
